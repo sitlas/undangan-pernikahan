@@ -1,3 +1,4 @@
 *-debug.log
 .firebase/
 node_modules/
+package-lock.json
