@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-undangan \"node --test tests/\"",
+    "test": "firebase emulators:exec --only firestore --project demo-undangan \"node --test tests/rules.test.mjs\"",
     "matriks": "python3 tools/matriks.py",
     "hooks:install": "git config core.hooksPath .githooks",
     "serve": "firebase emulators:start"
