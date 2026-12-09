@@ -19,9 +19,11 @@ for f in public/js/*.js tests/*.mjs; do
   node --check "$f" 2>/dev/null || fail "sintaks JavaScript salah di $f"
 done
 
+node --test tests/themes.test.mjs >/dev/null 2>&1 || fail "uji template tema gagal (npm run test:tema): cek struktur, kontras, dan daftar di firestore.rules"
+
 # Rahasia: kunci service account, private key, token. apiKey Firebase web memang publik (ADR-001).
 if git grep -nE '"private_key"|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|ghp_[A-Za-z0-9]{30,}|"type": *"service_account"' -- ':!*.md' ':!.githooks/*' ':!.claude/hooks/*' >/dev/null; then
   fail "ada yang mirip kunci rahasia di repo (lihat git grep di atas). Jangan commit kunci; deploy memakai Workload Identity (ADR-005)."
 fi
 
-echo "pre-push: matriks, sintaks, dan pemindaian rahasia lulus."
+echo "pre-push: matriks, sintaks, uji tema, dan pemindaian rahasia lulus."

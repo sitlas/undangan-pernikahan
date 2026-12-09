@@ -13,6 +13,12 @@ export const firebaseConfig = {
   appId: "1:189646053407:web:191e1e2f1466bade71f52a"
 };
 
+// Peran (ADR-008). Hanya untuk menampilkan tab Tema di dashboard; pengaman sebenarnya
+// adalah isSuperAdmin() di firestore.rules. Samakan daftar ini dengan aturan itu.
+export const roles = {
+  superadmins: ["sitlaswb@gmail.com"]
+};
+
 // 2) Data pernikahan. Nama di bawah hanya contoh.
 export const wedding = {
   bride: {

@@ -22,6 +22,7 @@ beforeEach(() => env.clearFirestore());
 
 const tamu = () => env.unauthenticatedContext().firestore();
 const admin = () => env.authenticatedContext("admin", { email: ADMIN, email_verified: true }).firestore();
+const superTanpaVerifikasi = () => env.authenticatedContext("su2", { email: ADMIN, email_verified: false }).firestore();
 const bukanAdmin = () => env.authenticatedContext("lain", { email: "orang@contoh.com", email_verified: true }).firestore();
 
 const rsvp = (o = {}) => ({ name: "Budi", attendance: "hadir", pax: 2, createdAt: serverTimestamp(), ...o });
@@ -88,4 +89,33 @@ test("daftar tamu hanya untuk admin", async () => {
   await assertFails(setDoc(doc(bukanAdmin(), "guests", "x"), { name: "A" }));
   await assertSucceeds(setDoc(doc(admin(), "guests", "x"), { name: "A" }));
   await assertSucceeds(getDocs(collection(admin(), "guests")));
+});
+
+// ---------- Tema (ADR-008) ----------
+const tema = (o = {}) => ({ template: "sakura-biru", updatedAt: serverTimestamp(), updatedBy: ADMIN, ...o });
+
+test("tema: semua orang bisa membaca settings/theme", async () => {
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), "settings", "theme"), { template: "ronce-melati" }));
+  await assertSucceeds(getDoc(doc(tamu(), "settings", "theme")));
+});
+
+test("tema: hanya superadmin terverifikasi yang bisa menulis", async () => {
+  await assertFails(setDoc(doc(tamu(), "settings", "theme"), tema()));
+  await assertFails(setDoc(doc(bukanAdmin(), "settings", "theme"), tema({ updatedBy: "orang@contoh.com" })));
+  await assertFails(setDoc(doc(superTanpaVerifikasi(), "settings", "theme"), tema()));
+  await assertSucceeds(setDoc(doc(admin(), "settings", "theme"), tema()));
+  await assertSucceeds(setDoc(doc(admin(), "settings", "theme"), tema({ template: "malam-emas", colors: { aksen: "#D4A946" } })));
+});
+
+test("tema: template, warna, dan penulis divalidasi; tidak bisa dihapus", async () => {
+  const d = doc(admin(), "settings", "theme");
+  await assertFails(setDoc(d, tema({ template: "tema-liar" })));
+  await assertFails(setDoc(d, tema({ colors: { utama: "biru" } })));
+  await assertFails(setDoc(d, tema({ colors: { utama: "#12345" } })));
+  await assertFails(setDoc(d, tema({ colors: { latar: "#FFFFFF", font: "Comic Sans" } })));
+  await assertFails(setDoc(d, tema({ updatedBy: "orang@contoh.com" })));
+  await assertFails(setDoc(d, tema({ updatedAt: new Date(2000, 0, 1) })));
+  await assertFails(setDoc(d, tema({ css: "body{}" })));
+  await assertSucceeds(setDoc(d, tema()));
+  await assertFails(deleteDoc(d));
 });

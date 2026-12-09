@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "firebase emulators:exec --only firestore --project demo-undangan \"node --test tests/rules.test.mjs\"",
+    "test:tema": "node --test tests/themes.test.mjs",
     "matriks": "python3 tools/matriks.py",
     "hooks:install": "git config core.hooksPath .githooks",
     "serve": "firebase emulators:start"
