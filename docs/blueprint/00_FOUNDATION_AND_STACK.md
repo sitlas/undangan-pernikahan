@@ -6,11 +6,12 @@
 |---|---|---|
 | Halaman tamu | `public/index.html`, `public/js/app.js`, `public/css/style.css` | Sampul, mempelai, acara, hitung mundur, RSVP, ucapan, tanda kasih |
 | Dashboard admin | `public/admin.html`, `public/js/admin.js`, `public/css/admin.css` | Login Google, ringkasan, daftar tamu, link & WA, rekap, moderasi, CSV |
-| Konfigurasi | `public/js/config.js` | Semua data pernikahan + `firebaseConfig` |
+| Konfigurasi | `public/js/config.js` | Semua data pernikahan + `firebaseConfig` + `roles.superadmins` |
+| Tema | `public/js/themes.js` | Template tema (token, font, ornamen) + `applyTheme` (ADR-008) |
 | Koneksi Firebase | `public/js/firebase.js` | Inisialisasi SDK; emulator otomatis di localhost |
 | Aturan | `firestore.rules` | Validasi & otorisasi (pengganti backend, ADR-001/002) |
 
-Modul tidak saling impor kecuali lewat `firebase.js` dan `config.js`.
+Modul tidak saling impor kecuali lewat `firebase.js`, `config.js`, dan `themes.js`.
 
 ## Model data (ADR-002)
 
@@ -18,6 +19,7 @@ Modul tidak saling impor kecuali lewat `firebase.js` dan `config.js`.
 rsvp/{auto | g_<guestId>}   name, attendance(hadir|tidak), pax, guestId?, note?, createdAt
 wishes/{auto}               name, message, createdAt
 guests/{guestId}            name, phone, group, createdAt, sentAt?
+settings/theme              template, colors?{utama,aksen,latar}, updatedAt, updatedBy   (ADR-008)
 ```
 
 | Koleksi | Tamu (tanpa login) | Admin (email di `isAdmin()`) |
@@ -25,6 +27,7 @@ guests/{guestId}            name, phone, group, createdAt, sentAt?
 | `rsvp` | create (validasi); update hanya `g_<guestId>` | read, delete |
 | `wishes` | read, create (validasi) | read, delete |
 | `guests` | — | read, write |
+| `settings/theme` | read | read; write hanya superadmin (`isSuperAdmin()`, email terverifikasi) |
 
 ## Stack & rasional
 

@@ -6,12 +6,41 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Email admin dashboard (harus sama dengan akun di Firebase Authentication).
-    function isAdmin() {
+    // Superadmin: boleh mengganti tema (ADR-008). Samakan dengan roles.superadmins di config.js.
+    function isSuperAdmin() {
       return request.auth != null
+        && request.auth.token.email_verified == true
         && request.auth.token.email in [
           'sitlaswb@gmail.com'
         ];
+    }
+
+    // Admin dashboard: kelola tamu, RSVP, ucapan. Superadmin juga admin.
+    function isAdmin() {
+      return isSuperAdmin()
+        || (request.auth != null
+          && request.auth.token.email in [
+            'sitlaswb@gmail.com'
+          ]);
+    }
+
+    function isHex(v) {
+      return v is string && v.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function validTheme() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['template', 'updatedAt', 'updatedBy'])
+        && d.keys().hasOnly(['template', 'colors', 'updatedAt', 'updatedBy'])
+        && d.template in ['ronce-melati', 'sakura-biru', 'malam-emas']
+        && d.updatedAt == request.time
+        && d.updatedBy == request.auth.token.email
+        && (!('colors' in d)
+            || (d.colors is map
+                && d.colors.keys().hasOnly(['utama', 'aksen', 'latar'])
+                && (!('utama' in d.colors) || isHex(d.colors.utama))
+                && (!('aksen' in d.colors) || isHex(d.colors.aksen))
+                && (!('latar' in d.colors) || isHex(d.colors.latar))));
     }
 
     function isText(v, min, max) {
@@ -51,6 +80,13 @@ service cloud.firestore {
         && isText(request.resource.data.message, 1, 500)
         && request.resource.data.createdAt == request.time;
       allow delete: if isAdmin();
+    }
+
+    // Tema undangan aktif (ADR-008): dibaca semua tamu, hanya superadmin yang menulis.
+    match /settings/theme {
+      allow read: if true;
+      allow create, update: if isSuperAdmin() && validTheme();
+      allow delete: if false;
     }
 
     // Daftar tamu undangan: hanya admin.

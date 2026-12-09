@@ -55,6 +55,7 @@
       <button role="tab" aria-selected="true" aria-controls="tab-tamu" id="t-tamu">Daftar tamu</button>
       <button role="tab" aria-selected="false" aria-controls="tab-rsvp" id="t-rsvp">RSVP</button>
       <button role="tab" aria-selected="false" aria-controls="tab-ucapan" id="t-ucapan">Ucapan</button>
+      <button role="tab" aria-selected="false" aria-controls="tab-tema" id="t-tema" hidden>Tema</button>
     </nav>
 
     <!-- Tamu -->
@@ -126,6 +127,24 @@
         <button class="btn btn-ghost btn-sm" type="button" data-export="wishes">Unduh CSV</button>
       </div>
       <ul class="wishes adm-wishes" id="wish-rows"></ul>
+    </section>
+
+    <!-- Tema (superadmin, ADR-008) -->
+    <section class="panel" id="tab-tema" role="tabpanel" aria-labelledby="t-tema" hidden>
+      <p class="muted theme-now" id="theme-now">Memuat tema aktif…</p>
+      <div class="themes" id="theme-list" role="group" aria-label="Template tema"></div>
+
+      <div class="card theme-colors">
+        <h2>Warna khusus <span class="opt">(opsional)</span></h2>
+        <p class="hint">Kosongkan untuk memakai warna bawaan template.</p>
+        <div class="color-row" id="color-row"></div>
+      </div>
+
+      <div class="theme-actions">
+        <a class="btn btn-ghost" id="theme-preview" href="./" target="_blank" rel="noopener">Pratinjau di undangan</a>
+        <button class="btn" type="button" id="theme-save">Simpan tema</button>
+        <p class="status" id="theme-status" role="status"></p>
+      </div>
     </section>
   </div>
 

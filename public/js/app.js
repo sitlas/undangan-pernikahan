@@ -1,5 +1,6 @@
 import { db } from "./firebase.js";
 import { wedding as W } from "./config.js";
+import { THEMES, DEFAULT_THEME, resolveTheme, applyTheme } from "./themes.js";
 import {
   collection, doc, addDoc, setDoc, serverTimestamp,
   query, orderBy, limit, onSnapshot
@@ -17,8 +18,38 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* mode privat */ } }
 };
 
-/* ---------- Tamu dari link: ?to=Nama&g=idTamu ---------- */
 const params = new URLSearchParams(location.search);
+
+/* ---------- Tema (ADR-008) ---------- */
+// Urutan: ?tema= (pratinjau, tidak disimpan) → cache perangkat → settings/theme di Firestore.
+let theme = resolveTheme(null);
+let ronceReady = false; // ornamen baru digambar setelah fungsinya siap (lihat bawah)
+const previewId = params.get("tema");
+const hex = v => (/^[0-9a-fA-F]{6}$/.test(v || "") ? "#" + v : undefined);
+function setTheme(docData) {
+  const next = resolveTheme(docData);
+  const ornamentChanged = next.ornament !== theme.ornament;
+  theme = next;
+  applyTheme(theme);
+  if (ornamentChanged && ronceReady) drawAll();
+}
+if (previewId && THEMES[previewId]) {
+  setTheme({ template: previewId, colors: { utama: hex(params.get("utama")), aksen: hex(params.get("aksen")), latar: hex(params.get("latar")) } });
+  document.body.append(Object.assign(document.createElement("div"), {
+    className: "preview-pill", role: "status",
+    textContent: `Pratinjau tema ${THEMES[previewId].name}, belum disimpan`
+  }));
+} else {
+  setTheme(store.get("theme:last") || { template: DEFAULT_THEME });
+  onSnapshot(doc(db, "settings", "theme"), snap => {
+    const d = snap.exists() ? snap.data() : { template: DEFAULT_THEME };
+    const plain = { template: d.template, colors: d.colors || {} };
+    store.set("theme:last", plain);
+    setTheme(plain);
+  }, err => console.warn("Tema bawaan dipakai:", err.code || err));
+}
+
+/* ---------- Tamu dari link: ?to=Nama&g=idTamu ---------- */
 const guestName = (params.get("to") || "").replace(/\s+/g, " ").trim().slice(0, 60);
 const rawId = params.get("g") || "";
 const guestId = /^[A-Za-z0-9_-]{1,40}$/.test(rawId) ? rawId : "";
@@ -110,7 +141,18 @@ const svgEl = (tag, attrs) => {
   for (const k in attrs) n.setAttribute(k, attrs[k]);
   return n;
 };
+// Kuncup per bentuk ornamen tema: melati (lonjong), sakura (kelopak), mutiara (bulat).
+function bud(shape, x, y, o) {
+  if (shape === "mutiara") return svgEl("circle", { cx: x, cy: y, r: 3.6, fill: o.bud, stroke: o.budStroke, "stroke-width": .8 });
+  if (shape === "sakura") {
+    const g = svgEl("g", { transform: `translate(${x} ${y})` });
+    for (let p = 0; p < 5; p++) g.append(svgEl("ellipse", { cx: 0, cy: -2.6, rx: 2.1, ry: 2.9, fill: o.bud, stroke: o.budStroke, "stroke-width": .5, transform: `rotate(${p * 72})` }));
+    return g;
+  }
+  return svgEl("ellipse", { cx: x, cy: y, rx: 3.3, ry: 5.2, fill: o.bud, stroke: o.budStroke, "stroke-width": .6 });
+}
 function drawRonce(box) {
+  const o = theme.ornament;
   const { width: Wd, height: H } = box.getBoundingClientRect();
   if (!Wd || !H) return;
   // Satu untai tiap ±44px, jumlah ganjil supaya ada untai di tengah.
@@ -125,29 +167,32 @@ function drawRonce(box) {
     g.style.setProperty("--dur", `${5 + (i % 4) * .9}s`);
     g.style.setProperty("--delay", `${-(i * .7)}s`);
     g.style.setProperty("--amp", `${1 + (i % 3) * .5}deg`);
-    g.append(svgEl("line", { x1: x, y1: 0, x2: x, y2: len, stroke: "#9fbba9", "stroke-width": 1, opacity: .7 }));
+    g.append(svgEl("line", { x1: x, y1: 0, x2: x, y2: len, stroke: o.thread, "stroke-width": 1, opacity: .7 }));
     for (let y = 10; y < len - 12; y += 15) {
       const side = (y / 15) % 2 ? 1.2 : -1.2;
-      g.append(svgEl("ellipse", {
-        cx: x + side, cy: y, rx: 3.3, ry: 5.2,
-        fill: "#f7f9f1", stroke: "#cfdcd0", "stroke-width": .6
-      }));
+      g.append(bud(o.shape, x + side, y, o));
     }
     const fy = len + 2, flower = svgEl("g", { transform: `translate(${x} ${fy})` });
-    for (let p = 0; p < 5; p++) {
-      flower.append(svgEl("ellipse", {
-        cx: 0, cy: -6.5, rx: 3.6, ry: 6.5, fill: "#fbfcf7", stroke: "#cfdcd0", "stroke-width": .6,
-        transform: `rotate(${p * 72})`
-      }));
+    if (o.shape === "mutiara") {
+      flower.append(svgEl("circle", { r: 6.5, fill: o.bud, stroke: o.budStroke, "stroke-width": 1.2 }));
+      flower.append(svgEl("circle", { r: 2.2, fill: o.center }));
+    } else {
+      for (let p = 0; p < 5; p++) {
+        flower.append(svgEl("ellipse", {
+          cx: 0, cy: -6.5, rx: o.shape === "sakura" ? 4.4 : 3.6, ry: 6.5, fill: o.bud, stroke: o.budStroke, "stroke-width": .6,
+          transform: `rotate(${p * 72})`
+        }));
+      }
+      flower.append(svgEl("circle", { r: 2.4, fill: o.center }));
     }
-    flower.append(svgEl("circle", { r: 2.4, fill: "#c8921a" }));
     g.append(flower);
     svg.append(g);
   }
   box.replaceChildren(svg);
 }
-const drawAll = () => $$("[data-ronce]").forEach(drawRonce);
+function drawAll() { $$("[data-ronce]").forEach(drawRonce); }
 drawAll();
+ronceReady = true;
 let lastW = innerWidth, rt;
 addEventListener("resize", () => {
   // Abaikan perubahan tinggi saja (bilah alamat di HP naik-turun).

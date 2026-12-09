@@ -4,18 +4,24 @@ Ubah hanya lewat ADR (ADR-007 adalah dasarnya).
 
 ## Token
 
-| Token | Nilai | Pakai |
-|---|---|---|
-| `--melati` | `#FAFBF6` | Latar isi |
-| `--kembang` | `#E8EEE5` | Panel lembut |
-| `--pandan` | `#2E5B45` | Warna utama, tombol |
-| `--pandan-gelap` | `#1D3A2C` | Sampul, panel kiri |
-| `--daun` | `#15241C` | Teks |
-| `--abu` | `#56665C` | Teks sekunder |
-| `--kunyit` | `#C8921A` | Aksen (tombol Buka undangan, "&", fokus) |
-| `--garis` | `#D3DCCF` | Garis & border |
-| Huruf judul | Italiana | Nama, judul bagian |
-| Huruf teks | Manrope 400–700 | Semua teks lain |
+Nilai token berasal dari template aktif di `public/js/themes.js` (ADR-008). Superadmin boleh mengganti `utama`, `aksen`, `latar` dengan HEX; token lain ikut template.
+
+| Token CSS | Ronce Melati (bawaan) | Sakura Biru | Malam Emas | Pakai |
+|---|---|---|---|---|
+| `--bg` | `#FAFBF6` | `#FFFFFF` | `#F7F5F2` | Latar isi (`latar`) |
+| `--soft` | `#E8EEE5` | `#EEF3FF` | `#EFE6E2` | Panel lembut |
+| `--primary` | `#2E5B45` | `#2F5BEA` | `#6B1E3A` | Warna utama, tombol (`utama`) |
+| `--primary-dark` | `#1D3A2C` | `#13235B` | `#2A0E18` | Sampul, panel kiri |
+| `--cover-hi` | `#2A5340` | `#1E3A8A` | `#4A1426` | Kilau atas sampul |
+| `--ink` | `#15241C` | `#0F1A3D` | `#23121A` | Teks |
+| `--muted` | `#56665C` | `#4A5785` | `#6A5560` | Teks sekunder |
+| `--accent` | `#C8921A` | `#F25C9A` | `#D4A946` | Aksen: Buka undangan, "&", fokus (`aksen`) |
+| `--line` | `#D3DCCF` | `#D6E0FA` | `#E4D9D1` | Garis & border |
+| Huruf judul | Italiana | Bodoni Moda | Cinzel | Nama, judul bagian |
+| Huruf teks | Manrope | Plus Jakarta Sans | Lora | Semua teks lain |
+| Ornamen | Ronce melati | Ronce sakura | Untaian mutiara | Sampul & panel kiri |
+
+Template baru = tambah entri di `themes.js` + nama di `validTheme()` (`firestore.rules`) + uji, dalam satu commit.
 
 ## Komponen
 

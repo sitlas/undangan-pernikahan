@@ -1,5 +1,6 @@
 import { db, auth } from "./firebase.js";
-import { wedding as W } from "./config.js";
+import { wedding as W, roles } from "./config.js";
+import { THEMES, DEFAULT_THEME, resolveTheme, applyTheme } from "./themes.js";
 import {
   collection, doc, setDoc, updateDoc, deleteDoc, writeBatch,
   onSnapshot, query, orderBy, serverTimestamp
@@ -62,8 +63,14 @@ onAuthStateChanged(auth, user => {
   $("#login-view").hidden = !!user;
   $("#app-view").hidden = !user;
   $("#denied").hidden = true;
+  const sup = !!user && isSuper(user);
+  $("#t-tema").hidden = !sup;
+  if (!sup && $("#t-tema").getAttribute("aria-selected") === "true") $("#t-tamu").click();
   if (user) listen(user);
+  if (sup) listenTheme();
 });
+
+const isSuper = u => roles.superadmins.includes((u.email || "").toLowerCase());
 
 /* ---------- Data real-time ---------- */
 function listen(user) {
@@ -299,3 +306,87 @@ $$("[data-export]").forEach(b => b.addEventListener("click", () => {
     ...state.wishes.map(w => [w.name, w.message, iso(w.createdAt)])
   ]);
 }));
+
+/* ---------- Tema (superadmin, ADR-008) ---------- */
+const COLOR_FIELDS = [["utama", "Warna utama", "primary"], ["aksen", "Aksen", "accent"], ["latar", "Latar", "bg"]];
+let themeDoc = null;          // dokumen settings/theme terakhir dari Firestore
+let sel = null;               // pilihan yang sedang diedit
+let selDirty = false;
+
+function listenTheme() {
+  unsubs.push(onSnapshot(doc(db, "settings", "theme"), snap => {
+    themeDoc = snap.exists() ? snap.data({ serverTimestamps: "estimate" }) : null;
+    if (!selDirty) sel = { template: themeDoc?.template || DEFAULT_THEME, colors: { ...(themeDoc?.colors || {}) } };
+    renderTheme();
+  }, err => {
+    console.error(err);
+    setStatus($("#theme-status"), "Tema aktif belum bisa dimuat. Muat ulang halaman untuk mencoba lagi.", "err");
+  }));
+}
+
+function themeLink() {
+  const u = new URL("./", location.href);
+  u.searchParams.set("tema", sel.template);
+  for (const [k] of COLOR_FIELDS) if (sel.colors[k]) u.searchParams.set(k, sel.colors[k].slice(1));
+  return u.href;
+}
+
+function renderTheme() {
+  if (!sel) return;
+  const cur = themeDoc ? THEMES[themeDoc.template] : null;
+  $("#theme-now").textContent = cur
+    ? `Tema aktif: ${cur.name}${themeDoc.colors && Object.keys(themeDoc.colors).length ? " (warna khusus)" : ""} · diubah ${when(themeDoc.updatedAt)} oleh ${themeDoc.updatedBy || "–"}`
+    : `Tema aktif: ${THEMES[DEFAULT_THEME].name} (bawaan, belum pernah diubah)`;
+
+  $("#theme-list").replaceChildren(...Object.values(THEMES).map(t => {
+    const mini = el("div", { className: "theme-mini" },
+      el("span", {}, el("b", { textContent: `${W.bride.nick} & ${W.groom.nick}` }), el("br"), el("i", { textContent: "Buka undangan" })));
+    applyTheme(resolveTheme({ template: t.id, colors: t.id === sel.template ? sel.colors : {} }), mini);
+    const card = el("button", { type: "button", className: "theme-card" }, mini,
+      el("span", { className: "theme-info" }, el("strong", { textContent: t.name }), el("span", { textContent: t.desc })));
+    card.setAttribute("aria-pressed", t.id === sel.template);
+    card.addEventListener("click", () => {
+      if (sel.template === t.id) return;
+      sel = { template: t.id, colors: {} };   // warna khusus milik template sebelumnya dilepas
+      selDirty = true;
+      renderTheme();
+    });
+    return card;
+  }));
+
+  const base = THEMES[sel.template].tokens;
+  $("#color-row").replaceChildren(...COLOR_FIELDS.map(([k, label, token]) => {
+    const input = el("input", { type: "color", value: (sel.colors[k] || base[token]).toLowerCase(), id: `c-${k}` });
+    input.addEventListener("input", () => { sel.colors[k] = input.value.toUpperCase(); selDirty = true; renderTheme(); });
+    const reset = btn("Bawaan", "reset", () => { delete sel.colors[k]; selDirty = true; renderTheme(); });
+    reset.hidden = !sel.colors[k];
+    return el("div", { className: "color-field" },
+      input, el("label", { htmlFor: `c-${k}`, textContent: label }),
+      el("span", { className: "val", textContent: sel.colors[k] || "bawaan" }), reset);
+  }));
+  $("#theme-preview").href = themeLink();
+}
+
+$("#theme-save").addEventListener("click", async () => {
+  const st = $("#theme-status");
+  const user = auth.currentUser;
+  if (!user || !sel) return;
+  const data = { template: sel.template, updatedAt: serverTimestamp(), updatedBy: user.email };
+  const colors = Object.fromEntries(COLOR_FIELDS.map(([k]) => [k, sel.colors[k]]).filter(([, v]) => v));
+  if (Object.keys(colors).length) data.colors = colors;
+  const b = $("#theme-save");
+  b.disabled = true;
+  setStatus(st, "Menyimpan tema…");
+  try {
+    await setDoc(doc(db, "settings", "theme"), data);
+    selDirty = false;
+    setStatus(st, `Tema ${THEMES[sel.template].name} disimpan. Undangan langsung memakai tema ini.`, "ok");
+    toast("Tema disimpan");
+  } catch (err) {
+    setStatus(st, err.code === "permission-denied"
+      ? "Tema tidak tersimpan: hanya superadmin yang tercantum di firestore.rules yang bisa mengganti tema."
+      : `Tema tidak tersimpan (${err.code || err.message}).`, "err");
+  } finally {
+    b.disabled = false;
+  }
+});
