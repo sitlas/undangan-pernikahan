@@ -1,9 +1,9 @@
 {
  "meta": {
-  "gitRev": "",
-  "lastSyncAt": "2026-12-09T06:00:00Z",
+  "gitRev": "acd00194",
+  "lastSyncAt": "2026-12-09T06:24:18Z",
   "repo": "undangan-pernikahan",
-  "gitSubject": "",
+  "gitSubject": "Sistem kerja KMxLMS: ADR, matriks fitur, uji aturan Firestore",
   "sumber": "docs/matriks-fitur.json + ADR-001…ADR-007",
   "jadwal": {
    "keterangan": "Senin–Jumat tiap 2 jam, 08.36–18.36 WIB (setelah repo GitHub tersambung)",
