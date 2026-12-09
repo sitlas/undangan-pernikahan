@@ -1,0 +1,49 @@
+// Uji template tema (ADR-008 K7). Tanpa emulator: `npm run test:tema`.
+// Menjaga: setiap template valid, kontras terbaca, dan daftar di firestore.rules sama dengan THEMES.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  THEMES, DEFAULT_THEME, validateTheme, checkContrast, deriveTheme, themeToCode, rulesLine, resolveTheme
+} from "../public/js/themes.js";
+
+const ids = Object.keys(THEMES);
+
+test("tema bawaan ada di THEMES", () => {
+  assert.ok(THEMES[DEFAULT_THEME], `DEFAULT_THEME "${DEFAULT_THEME}" tidak ada di THEMES`);
+});
+
+for (const id of ids) {
+  test(`tema ${id}: struktur valid`, () => {
+    assert.equal(THEMES[id].id, id, "kunci THEMES harus sama dengan id");
+    assert.deepEqual(validateTheme(THEMES[id]), []);
+  });
+  test(`tema ${id}: kontras warna terbaca (WCAG)`, () => {
+    const gagal = checkContrast(THEMES[id]).filter(c => !c.ok);
+    assert.deepEqual(gagal.map(c => `${c.label}: ${c.ratio} < ${c.min}`), []);
+  });
+}
+
+test("firestore.rules memuat daftar template yang sama dengan THEMES", () => {
+  const rules = readFileSync("firestore.rules", "utf8");
+  const m = rules.match(/d\.template in \[([^\]]*)\]/);
+  assert.ok(m, "validTheme() harus berisi `d.template in [...]`");
+  const diRules = m[1].split(",").map(s => s.trim().replace(/^'|'$/g, "")).filter(Boolean);
+  assert.deepEqual([...diRules].sort(), [...ids].sort(),
+    `Samakan firestore.rules dengan THEMES. Baris yang benar:\n${rulesLine(ids)}`);
+});
+
+test("dokumen tema rusak jatuh ke tema bawaan", () => {
+  assert.equal(resolveTheme({ template: "tidak-ada" }).id, DEFAULT_THEME);
+  assert.equal(resolveTheme({ template: ids[0], colors: { utama: "merah" } }).tokens.primary, THEMES[ids[0]].tokens.primary);
+});
+
+test("Lab tema: turunan otomatis + kode hasil salin bisa dipakai lagi", () => {
+  const base = THEMES[DEFAULT_THEME];
+  const d = deriveTheme({ primary: "#1F6F78", accent: "#F2A65A", bg: "#FFFDF8" });
+  const t = { ...base, id: "pantai-senja", name: "Pantai Senja", desc: "Uji", tokens: d.tokens, ornament: { shape: "sakura", ...d.ornament } };
+  assert.deepEqual(validateTheme(t), []);
+  const kode = themeToCode(t);
+  const hasil = Function(`return {${kode}}`)()["pantai-senja"];
+  assert.deepEqual(hasil, t);
+});

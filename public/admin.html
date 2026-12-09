@@ -56,6 +56,7 @@
       <button role="tab" aria-selected="false" aria-controls="tab-rsvp" id="t-rsvp">RSVP</button>
       <button role="tab" aria-selected="false" aria-controls="tab-ucapan" id="t-ucapan">Ucapan</button>
       <button role="tab" aria-selected="false" aria-controls="tab-tema" id="t-tema" hidden>Tema</button>
+      <button role="tab" aria-selected="false" aria-controls="tab-lab" id="t-lab" hidden>Lab tema</button>
     </nav>
 
     <!-- Tamu -->
@@ -144,6 +145,54 @@
         <a class="btn btn-ghost" id="theme-preview" href="./" target="_blank" rel="noopener">Pratinjau di undangan</a>
         <button class="btn" type="button" id="theme-save">Simpan tema</button>
         <p class="status" id="theme-status" role="status"></p>
+      </div>
+    </section>
+
+    <!-- Lab tema (superadmin, ADR-008 K7): simulasi saja, tidak menulis ke database -->
+    <section class="panel" id="tab-lab" role="tabpanel" aria-labelledby="t-lab" hidden>
+      <p class="muted lab-intro">Rancang tema baru dan lihat langsung di undangan. Tidak ada yang tersimpan ke database: hasilnya kode yang ditambahkan ke repo, lalu tema muncul di tab Tema setelah deploy.</p>
+      <div class="lab">
+        <div class="lab-side">
+          <form class="card lab-form" id="lab-form" onsubmit="return false"></form>
+          <button class="link-btn" type="button" id="lab-reset">Mulai ulang dari Ronce Melati</button>
+        </div>
+        <div class="lab-stage">
+          <div class="lab-toolbar">
+            <div class="seg" id="lab-view" role="group" aria-label="Bagian undangan"></div>
+            <div class="seg" id="lab-device" role="group" aria-label="Ukuran layar"></div>
+            <a class="btn btn-ghost btn-sm" id="lab-open" href="./?lab=1" target="_blank" rel="noopener">Buka di tab baru</a>
+          </div>
+          <div class="lab-screen" id="lab-screen"></div>
+          <div class="card lab-check">
+            <h2>Keterbacaan warna</h2>
+            <p class="hint" id="lab-contrast-sum"></p>
+            <ul class="lab-contrast" id="lab-contrast"></ul>
+            <button class="btn btn-sm" type="button" id="lab-fix" hidden>Perbaiki kontras otomatis</button>
+            <ul class="lab-errors" id="lab-errors" role="alert" hidden></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card lab-code" id="lab-code">
+        <h2>Tambahkan tema ke undangan</h2>
+        <p class="hint" id="lab-warn" hidden>Masih ada warna yang kurang terbaca. Uji <code>npm run test:tema</code> akan menolaknya, jadi perbaiki dulu.</p>
+        <ol class="lab-steps">
+          <li>
+            <p>Tempel kode ini di dalam <code>THEMES</code> pada <code>public/js/themes.js</code>, sebelum kurung tutup <code>};</code>.</p>
+            <pre><code id="lab-code-theme"></code></pre>
+            <button class="btn btn-sm" type="button" id="lab-copy-theme">Salin kode tema</button>
+          </li>
+          <li>
+            <p>Di <code>firestore.rules</code>, fungsi <code>validTheme()</code>: ganti baris <code>d.template in [...]</code> dengan baris ini.</p>
+            <pre><code id="lab-code-rules"></code></pre>
+            <button class="btn btn-sm" type="button" id="lab-copy-rules">Salin baris aturan</button>
+          </li>
+          <li>
+            <p>Jalankan uji tema. Uji ini memeriksa struktur, kontras, dan kecocokan dengan aturan.</p>
+            <pre><code id="lab-code-test"></code></pre>
+          </li>
+          <li><p>Tambah baris di matriks, commit <code>feat(tema): tambah tema …, refs ADR-008</code>, push, buka PR. Setelah merge, tema baru muncul di tab Tema. Panduan lengkap: <code>docs/runbook/TAMBAH-TEMA.md</code>.</p></li>
+        </ol>
       </div>
     </section>
   </div>

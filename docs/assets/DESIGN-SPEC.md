@@ -21,7 +21,7 @@ Nilai token berasal dari template aktif di `public/js/themes.js` (ADR-008). Supe
 | Huruf teks | Manrope | Plus Jakarta Sans | Lora | Semua teks lain |
 | Ornamen | Ronce melati | Ronce sakura | Untaian mutiara | Sampul & panel kiri |
 
-Template baru = tambah entri di `themes.js` + nama di `validTheme()` (`firestore.rules`) + uji, dalam satu commit.
+Template baru: rancang di dashboard > Lab tema, lalu ikuti `docs/runbook/TAMBAH-TEMA.md`. Setiap template wajib lulus kontras WCAG (teks 4.5:1, tanda & di sampul 3:1); `tests/themes.test.mjs` menjaganya.
 
 ## Komponen
 

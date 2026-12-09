@@ -678,7 +678,7 @@
       "tahap": "Sebagian",
       "rilis": "Belum",
       "fitur": "Template tema bawaan",
-      "kriteria": "3 template di kode (Ronce Melati, Sakura Biru, Malam Emas): warna, font, ornamen ronce",
+      "kriteria": "3 template di kode (Ronce Melati, Sakura Biru, Malam Emas): warna, font, ornamen ronce; diuji tests/themes.test.mjs (struktur, kontras WCAG, rules == THEMES)",
       "batas": "Template hanya dari kode, bukan dari database (ADR-008 K2)",
       "rute": "public/js/themes.js",
       "ref": "ADR-008",
@@ -769,6 +769,31 @@
       "pic": "",
       "catatan": "Diuji di Playwright dengan Firebase tiruan; belum di-deploy (menunggu PR iter-1).",
       "updatedAt": "2026-12-09T09:00:00Z"
+    },
+    {
+      "id": "5.5",
+      "modul": "Tema undangan",
+      "modulOrder": 4,
+      "order": 4,
+      "tahap": "Sebagian",
+      "rilis": "Belum",
+      "fitur": "Lab tema & simulasi",
+      "kriteria": "Superadmin merancang tema (warna dasar → turunan otomatis, 12 token, huruf, ornamen), simulasi di undangan asli (sampul/isi/RSVP, HP/laptop), cek kontras + perbaiki otomatis, salin kode themes.js & baris rules",
+      "batas": "Tidak menulis ke database; formulir diblokir di mode simulasi; tema baru tetap lewat commit → PR (ADR-008 K7)",
+      "rute": "/admin.html#lab · /?lab=1",
+      "ref": "ADR-008",
+      "angka": "",
+      "status": {
+        "desain": "done",
+        "api": "na",
+        "fe": "done",
+        "be": "na",
+        "uji": "partial",
+        "prod": "todo"
+      },
+      "pic": "",
+      "catatan": "tests/themes.test.mjs (10 uji) lulus lokal, belum di CI. UI diuji di Playwright dengan Firebase tiruan. Panduan: docs/runbook/TAMBAH-TEMA.md. Belum di-deploy.",
+      "updatedAt": "2026-12-09T11:00:00Z"
     }
   ],
   "keputusan": [

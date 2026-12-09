@@ -7,7 +7,8 @@
 | Halaman tamu | `public/index.html`, `public/js/app.js`, `public/css/style.css` | Sampul, mempelai, acara, hitung mundur, RSVP, ucapan, tanda kasih |
 | Dashboard admin | `public/admin.html`, `public/js/admin.js`, `public/css/admin.css` | Login Google, ringkasan, daftar tamu, link & WA, rekap, moderasi, CSV |
 | Konfigurasi | `public/js/config.js` | Semua data pernikahan + `firebaseConfig` + `roles.superadmins` |
-| Tema | `public/js/themes.js` | Template tema (token, font, ornamen) + `applyTheme` (ADR-008) |
+| Tema | `public/js/themes.js` | Template tema (token, font, ornamen), validasi, kontras, `applyTheme` (ADR-008) |
+| Lab tema | `public/js/lab-tema.js` | Simulasi & pembuat kode tema baru, dimuat saat tab Lab tema dibuka (ADR-008 K7) |
 | Koneksi Firebase | `public/js/firebase.js` | Inisialisasi SDK; emulator otomatis di localhost |
 | Aturan | `firestore.rules` | Validasi & otorisasi (pengganti backend, ADR-001/002) |
 

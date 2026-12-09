@@ -65,7 +65,8 @@ onAuthStateChanged(auth, user => {
   $("#denied").hidden = true;
   const sup = !!user && isSuper(user);
   $("#t-tema").hidden = !sup;
-  if (!sup && $("#t-tema").getAttribute("aria-selected") === "true") $("#t-tamu").click();
+  $("#t-lab").hidden = !sup;
+  if (!sup && ["#t-tema", "#t-lab"].some(t => $(t).getAttribute("aria-selected") === "true")) $("#t-tamu").click();
   if (user) listen(user);
   if (sup) listenTheme();
 });
@@ -99,6 +100,10 @@ $$(".tabs button").forEach(tab => tab.addEventListener("click", () => {
     t.setAttribute("aria-selected", on);
     $(`#${t.getAttribute("aria-controls")}`).hidden = !on;
   });
+  // Lab tema dimuat saat pertama dibuka (iframe undangan cukup berat).
+  if (tab.id === "t-lab" && auth.currentUser && isSuper(auth.currentUser)) {
+    import("./lab-tema.js").then(m => m.initLab({ toast }));
+  }
 }));
 
 /* ---------- Bantuan ---------- */

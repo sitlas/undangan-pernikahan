@@ -1,6 +1,6 @@
 import { db } from "./firebase.js";
 import { wedding as W } from "./config.js";
-import { THEMES, DEFAULT_THEME, resolveTheme, applyTheme } from "./themes.js";
+import { THEMES, DEFAULT_THEME, resolveTheme, resolveCustom, applyTheme, decodeLab } from "./themes.js";
 import {
   collection, doc, addDoc, setDoc, serverTimestamp,
   query, orderBy, limit, onSnapshot
@@ -21,24 +21,51 @@ const store = {
 const params = new URLSearchParams(location.search);
 
 /* ---------- Tema (ADR-008) ---------- */
-// Urutan: ?tema= (pratinjau, tidak disimpan) → cache perangkat → settings/theme di Firestore.
+// Urutan: ?lab=1 (simulasi Lab tema) → ?tema= (pratinjau) → cache perangkat → settings/theme di Firestore.
+// Simulasi & pratinjau tidak menyimpan apa pun.
 let theme = resolveTheme(null);
 let ronceReady = false; // ornamen baru digambar setelah fungsinya siap (lihat bawah)
+const labMode = params.get("lab") === "1";
 const previewId = params.get("tema");
 const hex = v => (/^[0-9a-fA-F]{6}$/.test(v || "") ? "#" + v : undefined);
-function setTheme(docData) {
-  const next = resolveTheme(docData);
-  const ornamentChanged = next.ornament !== theme.ornament;
+let drawQueued = false;
+function useTheme(next) {
+  const ornamentChanged = JSON.stringify(next.ornament) !== JSON.stringify(theme.ornament);
   theme = next;
   applyTheme(theme);
-  if (ornamentChanged && ronceReady) drawAll();
+  if (ornamentChanged && ronceReady && !drawQueued) {
+    drawQueued = true;
+    requestAnimationFrame(() => { drawQueued = false; drawAll(); });
+  }
 }
-if (previewId && THEMES[previewId]) {
+const setTheme = docData => useTheme(resolveTheme(docData));
+const pill = text => document.body.append(Object.assign(document.createElement("div"), { className: "preview-pill", role: "status", textContent: text }));
+
+if (labMode) {
+  const fromHash = location.hash.startsWith("#lab=") && resolveCustom(decodeLab(location.hash.slice(5)));
+  if (fromHash) useTheme(fromHash);
+  const labPill = `Simulasi tema · tidak menyimpan apa pun`;
+  pill(fromHash ? labPill.replace("tema", `tema ${fromHash.name}`) : labPill);
+  // Lab tema di dashboard mengirim tema & tampilan lewat postMessage (hanya dari origin yang sama).
+  addEventListener("message", e => {
+    if (e.origin !== location.origin || e.data?.type !== "tema-lab") return;
+    const t = e.data.theme && resolveCustom(e.data.theme);
+    if (t) {
+      useTheme(t);
+      const p = document.querySelector(".preview-pill");
+      if (p) p.textContent = labPill.replace("tema", `tema ${t.name}`);
+    }
+    if (e.data.view) showView(e.data.view);
+  });
+  // Formulir tidak boleh menulis ke database saat simulasi.
+  document.addEventListener("submit", e => {
+    e.preventDefault(); e.stopImmediatePropagation();
+    const st = e.target.querySelector(".status");
+    if (st) { st.textContent = "Mode simulasi: tidak dikirim."; st.className = "status"; }
+  }, true);
+} else if (previewId && THEMES[previewId]) {
   setTheme({ template: previewId, colors: { utama: hex(params.get("utama")), aksen: hex(params.get("aksen")), latar: hex(params.get("latar")) } });
-  document.body.append(Object.assign(document.createElement("div"), {
-    className: "preview-pill", role: "status",
-    textContent: `Pratinjau tema ${THEMES[previewId].name}, belum disimpan`
-  }));
+  pill(`Pratinjau tema ${THEMES[previewId].name}, belum disimpan`);
 } else {
   setTheme(store.get("theme:last") || { template: DEFAULT_THEME });
   onSnapshot(doc(db, "settings", "theme"), snap => {
@@ -214,6 +241,23 @@ $("#open-btn").addEventListener("click", () => {
   $("#pembuka").setAttribute("tabindex", "-1");
   $("#pembuka").focus({ preventScroll: true });
 });
+// Dipakai Lab tema: tampilkan sampul, isi, atau bagian RSVP.
+function showView(view) {
+  if (view === "sampul") {
+    const cover = $("#cover");
+    cover.style.transition = "none";          // langsung tampil, tanpa animasi buka-tutup
+    cover.classList.remove("opened");
+    requestAnimationFrame(() => requestAnimationFrame(() => { cover.style.transition = ""; }));
+    document.body.classList.add("locked");
+    scrollTo(0, 0);
+    return;
+  }
+  if (!$("#cover").classList.contains("opened")) $("#open-btn").click();
+  $$(".reveal").forEach(s => s.classList.add("in"));
+  const target = view === "rsvp" ? $("#rsvp") : $("#pembuka");
+  // Tunggu animasi sampul selesai supaya posisi gulir tepat.
+  setTimeout(() => target?.scrollIntoView({ block: "start" }), 50);
+}
 
 /* ---------- RSVP ---------- */
 const rsvpForm = $("#rsvp-form");
