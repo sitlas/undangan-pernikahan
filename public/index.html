@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Undangan Pernikahan</title>
+  <meta name="description" content="Undangan pernikahan. Buka untuk detail acara, konfirmasi kehadiran, dan ucapan.">
+  <meta property="og:title" content="Undangan Pernikahan">
+  <meta property="og:description" content="Detail acara, konfirmasi kehadiran, dan ucapan.">
+  <meta name="theme-color" content="#1d3a2c">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="locked">
+
+  <!-- Sampul -->
+  <div class="cover" id="cover" role="dialog" aria-modal="true" aria-labelledby="cover-names">
+    <div class="ronce" aria-hidden="true" data-ronce></div>
+    <div class="cover-body">
+      <p class="eyebrow">Undangan pernikahan</p>
+      <h1 class="names" id="cover-names" data-names></h1>
+      <p class="cover-date" data-date-short></p>
+      <div class="guest-box" id="guest-box" hidden>
+        <p>Kepada Yth. Bapak/Ibu/Saudara/i</p>
+        <strong id="guest-name"></strong>
+      </div>
+      <button class="btn btn-kunyit" id="open-btn" type="button">Buka undangan</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- Panel kiri (layar lebar) -->
+    <aside class="aside" aria-hidden="true">
+      <div class="ronce" data-ronce></div>
+      <div class="cover-body">
+        <p class="eyebrow">Undangan pernikahan</p>
+        <p class="names" data-names></p>
+        <p class="cover-date" data-date-short></p>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <section class="hero reveal" id="pembuka">
+        <p class="eyebrow muted">Undangan pernikahan</p>
+        <h2 class="names" data-names></h2>
+        <p class="greeting" data-greeting></p>
+        <p class="muted" data-opening></p>
+      </section>
+
+      <section id="mempelai" class="reveal">
+        <h2 class="sec-title center">Mempelai</h2>
+        <div class="couple" id="couple"></div>
+      </section>
+
+      <section id="acara" class="reveal">
+        <h2 class="sec-title">Waktu &amp; tempat</h2>
+        <div class="events" id="events"></div>
+        <p class="countdown-label" id="countdown-label">Menuju hari bahagia</p>
+        <div class="countdown" id="countdown" aria-live="off">
+          <div><b data-cd="d">0</b><span>hari</span></div>
+          <div><b data-cd="h">0</b><span>jam</span></div>
+          <div><b data-cd="m">0</b><span>menit</span></div>
+          <div><b data-cd="s">0</b><span>detik</span></div>
+        </div>
+      </section>
+
+      <section id="rsvp" class="reveal">
+        <h2 class="sec-title">Konfirmasi kehadiran</h2>
+        <p class="muted">Bantu kami menyiapkan tempat dan hidangan dengan mengisi konfirmasi di bawah.</p>
+
+        <div class="done" id="rsvp-done" hidden>
+          <p id="rsvp-done-text"></p>
+          <button class="btn btn-ghost btn-sm" type="button" id="rsvp-edit">Ubah jawaban</button>
+        </div>
+
+        <form id="rsvp-form" novalidate>
+          <div class="field">
+            <label for="rsvp-name">Nama</label>
+            <input type="text" id="rsvp-name" name="name" maxlength="60" autocomplete="name" required>
+          </div>
+          <fieldset>
+            <legend>Apakah Anda akan hadir?</legend>
+            <div class="choices">
+              <label class="choice"><input type="radio" name="attendance" value="hadir" required><span>Ya, saya hadir</span></label>
+              <label class="choice"><input type="radio" name="attendance" value="tidak"><span>Maaf, tidak bisa</span></label>
+            </div>
+          </fieldset>
+          <div class="field" id="pax-field" hidden>
+            <label for="rsvp-pax">Jumlah orang yang hadir</label>
+            <select id="rsvp-pax" name="pax"></select>
+            <p class="hint">Termasuk Anda sendiri.</p>
+          </div>
+          <button class="btn" type="submit">Kirim konfirmasi</button>
+          <p class="status" id="rsvp-status" role="status"></p>
+        </form>
+      </section>
+
+      <section id="ucapan" class="reveal">
+        <h2 class="sec-title">Ucapan &amp; doa</h2>
+        <form id="wish-form" novalidate>
+          <div class="field">
+            <label for="wish-name">Nama</label>
+            <input type="text" id="wish-name" name="name" maxlength="60" autocomplete="name" required>
+          </div>
+          <div class="field">
+            <label for="wish-msg">Ucapan</label>
+            <textarea id="wish-msg" name="message" maxlength="500" required placeholder="Tulis ucapan dan doa untuk kedua mempelai"></textarea>
+            <span class="counter" id="wish-counter">0/500</span>
+          </div>
+          <button class="btn" type="submit">Kirim ucapan</button>
+          <p class="status" id="wish-status" role="status"></p>
+        </form>
+        <p class="wish-count" id="wish-count"></p>
+        <ul class="wishes" id="wishes" aria-live="polite"></ul>
+      </section>
+
+      <section id="hadiah" class="reveal" hidden>
+        <h2 class="sec-title">Tanda kasih</h2>
+        <p class="muted">Doa restu Anda adalah hadiah terindah. Jika ingin memberi tanda kasih, bisa melalui:</p>
+        <div class="gifts" id="gifts"></div>
+        <p class="muted" id="gift-address" hidden></p>
+      </section>
+
+      <section class="closing reveal" id="penutup">
+        <p class="muted" data-closing></p>
+        <p data-closing-greeting></p>
+        <p class="names" data-names></p>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

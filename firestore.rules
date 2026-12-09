@@ -1,0 +1,61 @@
+rules_version = '2';
+
+// Aturan keamanan Firestore untuk undangan digital.
+// Tamu (tanpa login) hanya boleh MENGIRIM RSVP & ucapan, dan MEMBACA ucapan.
+// Rekap RSVP dan daftar tamu hanya bisa dibaca admin yang login.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Email admin dashboard (harus sama dengan akun di Firebase Authentication).
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email in [
+          'sitlaswb@gmail.com'
+        ];
+    }
+
+    function isText(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    function validRsvp() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['name', 'attendance', 'pax', 'createdAt'])
+        && d.keys().hasOnly(['name', 'attendance', 'pax', 'guestId', 'note', 'createdAt'])
+        && isText(d.name, 1, 60)
+        && d.attendance in ['hadir', 'tidak']
+        && d.pax is int
+        && ((d.attendance == 'hadir' && d.pax >= 1 && d.pax <= 10)
+            || (d.attendance == 'tidak' && d.pax == 0))
+        && (!('guestId' in d) || isText(d.guestId, 1, 40))
+        && (!('note' in d) || isText(d.note, 0, 300))
+        && d.createdAt == request.time;
+    }
+
+    // RSVP. Tamu dari link personal disimpan dengan id "g_<idTamu>"
+    // sehingga bisa mengubah jawabannya; tamu umum memakai id acak.
+    match /rsvp/{rsvpId} {
+      allow create: if validRsvp()
+        && (!('guestId' in request.resource.data)
+            || rsvpId == 'g_' + request.resource.data.guestId);
+      allow update: if validRsvp()
+        && rsvpId == 'g_' + request.resource.data.guestId;
+      allow read, delete: if isAdmin();
+    }
+
+    // Ucapan & doa: tampil publik di halaman undangan.
+    match /wishes/{wishId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['name', 'message', 'createdAt'])
+        && isText(request.resource.data.name, 1, 60)
+        && isText(request.resource.data.message, 1, 500)
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // Daftar tamu undangan: hanya admin.
+    match /guests/{guestId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

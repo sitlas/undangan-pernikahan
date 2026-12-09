@@ -1,0 +1,301 @@
+import { db, auth } from "./firebase.js";
+import { wedding as W } from "./config.js";
+import {
+  collection, doc, setDoc, updateDoc, deleteDoc, writeBatch,
+  onSnapshot, query, orderBy, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import {
+  signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const el = (tag, props = {}, ...children) => {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...children.filter(c => c != null));
+  return n;
+};
+
+const state = { guests: [], rsvp: [], wishes: [] };
+let unsubs = [];
+
+$("#couple-title").textContent = `${W.bride.nick} & ${W.groom.nick}`;
+
+/* ---------- Toast ---------- */
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+function setStatus(node, msg, kind = "") { node.textContent = msg; node.className = `status ${kind}`; }
+
+/* ---------- Masuk / keluar ---------- */
+const AUTH_ERR = {
+  "auth/invalid-credential": "Email atau kata sandi salah.",
+  "auth/invalid-email": "Format email tidak valid.",
+  "auth/too-many-requests": "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
+  "auth/network-request-failed": "Tidak ada koneksi internet."
+};
+$("#google-login").addEventListener("click", async () => {
+  const st = $("#login-status");
+  setStatus(st, "Membuka jendela login Google…");
+  try {
+    await signInWithPopup(auth, new GoogleAuthProvider());
+    setStatus(st, "");
+  } catch (err) {
+    const msg = {
+      "auth/popup-closed-by-user": "Jendela login Google ditutup sebelum selesai.",
+      "auth/popup-blocked": "Browser memblokir jendela login. Izinkan pop-up untuk situs ini, lalu coba lagi.",
+      "auth/operation-not-allowed": "Login Google belum diaktifkan di Firebase Authentication."
+    }[err.code];
+    setStatus(st, msg || AUTH_ERR[err.code] || `Gagal masuk (${err.code}).`, "err");
+  }
+});
+$("#logout").addEventListener("click", () => signOut(auth));
+
+onAuthStateChanged(auth, user => {
+  unsubs.forEach(u => u());
+  unsubs = [];
+  $("#login-view").hidden = !!user;
+  $("#app-view").hidden = !user;
+  $("#denied").hidden = true;
+  if (user) listen(user);
+});
+
+/* ---------- Data real-time ---------- */
+function listen(user) {
+  const denied = err => {
+    console.error(err);
+    if (err.code === "permission-denied") {
+      $("#denied-email").textContent = user.email;
+      $("#denied").hidden = false;
+    }
+  };
+  const sub = (name, q) => onSnapshot(q, snap => {
+    state[name] = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+    render();
+  }, denied);
+  unsubs.push(
+    sub("guests", query(collection(db, "guests"), orderBy("createdAt", "desc"))),
+    sub("rsvp", query(collection(db, "rsvp"), orderBy("createdAt", "desc"))),
+    sub("wishes", query(collection(db, "wishes"), orderBy("createdAt", "desc")))
+  );
+}
+
+/* ---------- Tab ---------- */
+$$(".tabs button").forEach(tab => tab.addEventListener("click", () => {
+  $$(".tabs button").forEach(t => {
+    const on = t === tab;
+    t.setAttribute("aria-selected", on);
+    $(`#${t.getAttribute("aria-controls")}`).hidden = !on;
+  });
+}));
+
+/* ---------- Bantuan ---------- */
+const newId = () => {
+  const abc = "abcdefghijkmnpqrstuvwxyz23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return [...bytes].map(b => abc[b % abc.length]).join("");
+};
+const baseUrl = () => new URL("./", location.href).href;
+const guestLink = g => `${baseUrl()}?to=${encodeURIComponent(g.name)}&g=${g.id}`;
+const normPhone = p => {
+  let d = (p || "").replace(/\D/g, "");
+  if (d.startsWith("0")) d = "62" + d.slice(1);
+  else if (d.startsWith("8")) d = "62" + d;
+  return d;
+};
+const waUrl = g => {
+  const text = W.waTemplate.replaceAll("{nama}", g.name).replaceAll("{link}", guestLink(g));
+  const phone = normPhone(g.phone);
+  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+};
+const when = ts => ts?.toDate
+  ? ts.toDate().toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+  : "–";
+const pill = (cls, text) => el("span", { className: `pill ${cls}`, textContent: text });
+const btn = (text, cls, onClick) => {
+  const b = el("button", { type: "button", className: cls, textContent: text });
+  b.addEventListener("click", onClick);
+  return b;
+};
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const t = el("textarea", { value: text });
+    document.body.append(t); t.select(); document.execCommand("copy"); t.remove();
+  }
+}
+const emptyRow = (cols, text) => el("tr", { className: "empty-row" }, el("td", { colSpan: cols, textContent: text }));
+
+/* ---------- Tambah tamu ---------- */
+async function addGuest({ name, phone = "", group = "" }, batch) {
+  const id = newId();
+  const data = { name: name.slice(0, 60), phone: phone.trim(), group: group.slice(0, 40), createdAt: serverTimestamp() };
+  if (batch) batch.set(doc(db, "guests", id), data);
+  else await setDoc(doc(db, "guests", id), data);
+}
+
+$("#guest-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const st = $("#guest-status");
+  const name = $("#g-name").value.replace(/\s+/g, " ").trim();
+  if (!name) return setStatus(st, "Isi nama tamu terlebih dahulu.", "err");
+  try {
+    await addGuest({ name, phone: $("#g-phone").value, group: $("#g-group").value.trim() });
+    e.target.reset();
+    $("#g-name").focus();
+    setStatus(st, `${name} ditambahkan.`, "ok");
+  } catch (err) {
+    setStatus(st, `Tamu belum tersimpan (${err.code || err.message}).`, "err");
+  }
+});
+
+$("#bulk-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const st = $("#bulk-status");
+  const rows = $("#bulk").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+    const [name, phone = "", group = ""] = l.split(",").map(s => s.trim());
+    return { name: name.replace(/\s+/g, " "), phone, group };
+  }).filter(r => r.name);
+  if (!rows.length) return setStatus(st, "Tulis minimal satu nama tamu.", "err");
+  try {
+    for (let i = 0; i < rows.length; i += 400) {
+      const batch = writeBatch(db);
+      rows.slice(i, i + 400).forEach(r => addGuest(r, batch));
+      await batch.commit();
+    }
+    $("#bulk").value = "";
+    setStatus(st, `${rows.length} tamu ditambahkan.`, "ok");
+  } catch (err) {
+    setStatus(st, `Tamu belum tersimpan (${err.code || err.message}).`, "err");
+  }
+});
+
+/* ---------- Render ---------- */
+function render() {
+  const byGuest = new Map(state.rsvp.filter(r => r.guestId).map(r => [r.guestId, r]));
+  const hadir = state.rsvp.filter(r => r.attendance === "hadir");
+  $("#s-hadir").textContent = hadir.length;
+  $("#s-pax").textContent = hadir.reduce((n, r) => n + (r.pax || 0), 0);
+  $("#s-tidak").textContent = state.rsvp.filter(r => r.attendance === "tidak").length;
+  $("#s-belum").textContent = state.guests.filter(g => !byGuest.has(g.id)).length;
+  $("#s-ucapan").textContent = state.wishes.length;
+
+  renderGuests(byGuest);
+  renderRsvp();
+  renderWishes();
+}
+
+function renderGuests(byGuest) {
+  const q = $("#guest-search").value.trim().toLowerCase();
+  const list = state.guests.filter(g => !q || `${g.name} ${g.group}`.toLowerCase().includes(q));
+  const body = $("#guest-rows");
+  if (!state.guests.length) return body.replaceChildren(emptyRow(5, "Belum ada tamu. Tambahkan tamu untuk membuat link undangan personal."));
+  if (!list.length) return body.replaceChildren(emptyRow(5, `Tidak ada tamu yang cocok dengan "${q}".`));
+
+  body.replaceChildren(...list.map(g => {
+    const r = byGuest.get(g.id);
+    const status = r
+      ? pill(r.attendance, r.attendance === "hadir" ? `Hadir · ${r.pax} org` : "Tidak hadir")
+      : pill("belum", "Belum menjawab");
+    const sent = g.sentAt ? pill("sent", `Dikirim ${when(g.sentAt)}`) : pill("belum", "Belum dikirim");
+    const wa = el("a", { className: "btn btn-sm", href: waUrl(g), target: "_blank", rel: "noopener", textContent: "Kirim WA" });
+    wa.addEventListener("click", () => updateDoc(doc(db, "guests", g.id), { sentAt: serverTimestamp() }).catch(console.error));
+    return el("tr", {},
+      el("td", { className: "name", textContent: g.name }),
+      el("td", { textContent: g.group || "–" }),
+      el("td", {}, status),
+      el("td", {}, sent),
+      el("td", { className: "actions" },
+        btn("Salin link", "btn btn-ghost btn-sm", async () => { await copy(guestLink(g)); toast(`Link untuk ${g.name} tersalin`); }),
+        wa,
+        btn("Hapus", "link-btn", async () => {
+          if (!confirm(`Hapus ${g.name} dari daftar tamu? Link undangannya tetap bisa dibuka, tapi tidak lagi terhubung ke daftar ini.`)) return;
+          await deleteDoc(doc(db, "guests", g.id));
+          toast(`${g.name} dihapus`);
+        })
+      )
+    );
+  }));
+}
+$("#guest-search").addEventListener("input", render);
+
+function renderRsvp() {
+  const f = $("#rsvp-filter").value;
+  const names = new Map(state.guests.map(g => [g.id, g.name]));
+  const list = state.rsvp.filter(r => !f || r.attendance === f);
+  const body = $("#rsvp-rows");
+  if (!list.length) return body.replaceChildren(emptyRow(6, f ? "Tidak ada RSVP dengan jawaban ini." : "Belum ada RSVP masuk."));
+  body.replaceChildren(...list.map(r => el("tr", {},
+    el("td", { className: "name", textContent: r.name }),
+    el("td", {}, pill(r.attendance, r.attendance === "hadir" ? "Hadir" : "Tidak hadir")),
+    el("td", { textContent: r.attendance === "hadir" ? `${r.pax} orang` : "–" }),
+    el("td", { textContent: r.guestId ? `Link: ${names.get(r.guestId) || "tamu terhapus"}` : "Link umum" }),
+    el("td", { textContent: when(r.createdAt) }),
+    el("td", { className: "actions" },
+      btn("Hapus", "link-btn", async () => {
+        if (!confirm(`Hapus RSVP dari ${r.name}?`)) return;
+        await deleteDoc(doc(db, "rsvp", r.id));
+        toast("RSVP dihapus");
+      })
+    )
+  )));
+}
+$("#rsvp-filter").addEventListener("change", render);
+
+function renderWishes() {
+  const ul = $("#wish-rows");
+  $("#wish-total").textContent = `${state.wishes.length} ucapan`;
+  if (!state.wishes.length) return ul.replaceChildren(el("li", { className: "empty", textContent: "Belum ada ucapan masuk." }));
+  ul.replaceChildren(...state.wishes.map(w => el("li", { className: "wish" },
+    el("header", {},
+      el("b", { textContent: w.name }),
+      el("span", {},
+        el("time", { textContent: when(w.createdAt) }),
+        btn("Hapus", "link-btn", async () => {
+          if (!confirm(`Hapus ucapan dari ${w.name}? Ucapan akan hilang dari halaman undangan.`)) return;
+          await deleteDoc(doc(db, "wishes", w.id));
+          toast("Ucapan dihapus");
+        })
+      )
+    ),
+    el("p", { textContent: w.message })
+  )));
+}
+
+/* ---------- Ekspor CSV ---------- */
+const csvCell = v => {
+  let s = String(v ?? "");
+  if (/^[=+\-@]/.test(s)) s = "'" + s; // cegah formula injection di Excel
+  return `"${s.replace(/"/g, '""')}"`;
+};
+const iso = ts => ts?.toDate ? ts.toDate().toLocaleString("id-ID") : "";
+function download(name, rows) {
+  const csv = "﻿" + rows.map(r => r.map(csvCell).join(",")).join("\r\n");
+  const a = el("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })), download: name });
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+$$("[data-export]").forEach(b => b.addEventListener("click", () => {
+  const kind = b.dataset.export;
+  const byGuest = new Map(state.rsvp.filter(r => r.guestId).map(r => [r.guestId, r]));
+  if (kind === "guests") download("daftar-tamu.csv", [
+    ["Nama", "WhatsApp", "Kelompok", "RSVP", "Jumlah orang", "Link undangan", "Dikirim"],
+    ...state.guests.map(g => {
+      const r = byGuest.get(g.id);
+      return [g.name, g.phone, g.group, r ? r.attendance : "belum", r?.pax ?? "", guestLink(g), iso(g.sentAt)];
+    })
+  ]);
+  if (kind === "rsvp") download("rsvp.csv", [
+    ["Nama", "Jawaban", "Jumlah orang", "Sumber", "Waktu"],
+    ...state.rsvp.map(r => [r.name, r.attendance, r.pax, r.guestId ? "link personal" : "link umum", iso(r.createdAt)])
+  ]);
+  if (kind === "wishes") download("ucapan.csv", [
+    ["Nama", "Ucapan", "Waktu"],
+    ...state.wishes.map(w => [w.name, w.message, iso(w.createdAt)])
+  ]);
+}));

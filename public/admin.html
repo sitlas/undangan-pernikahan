@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin undangan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+  <!-- Masuk -->
+  <main class="login" id="login-view" hidden>
+    <div class="card login-card">
+      <p class="eyebrow muted">Dashboard undangan</p>
+      <h1 class="adm-title">Masuk sebagai admin</h1>
+      <button class="btn" type="button" id="google-login">Masuk dengan Google</button>
+      <p class="hint">Hanya akun Google yang terdaftar sebagai admin yang bisa membuka rekap.</p>
+      <p class="status" id="login-status" role="status"></p>
+    </div>
+  </main>
+
+  <!-- Dashboard -->
+  <div id="app-view" hidden>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow muted">Dashboard undangan</p>
+        <h1 class="adm-title" id="couple-title"></h1>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-ghost btn-sm" href="./" target="_blank" rel="noopener">Lihat undangan</a>
+        <button class="btn btn-ghost btn-sm" id="logout" type="button">Keluar</button>
+      </div>
+    </header>
+
+    <p class="banner" id="denied" hidden>
+      Akun <b id="denied-email"></b> belum terdaftar sebagai admin. Tambahkan email ini ke fungsi
+      <code>isAdmin()</code> di <code>firestore.rules</code>, lalu jalankan
+      <code>firebase deploy --only firestore:rules</code>.
+    </p>
+
+    <section class="stats" aria-label="Ringkasan">
+      <div><b id="s-hadir">0</b><span>konfirmasi hadir</span></div>
+      <div><b id="s-pax">0</b><span>total orang hadir</span></div>
+      <div><b id="s-tidak">0</b><span>tidak bisa hadir</span></div>
+      <div><b id="s-belum">0</b><span>tamu belum menjawab</span></div>
+      <div><b id="s-ucapan">0</b><span>ucapan</span></div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" aria-controls="tab-tamu" id="t-tamu">Daftar tamu</button>
+      <button role="tab" aria-selected="false" aria-controls="tab-rsvp" id="t-rsvp">RSVP</button>
+      <button role="tab" aria-selected="false" aria-controls="tab-ucapan" id="t-ucapan">Ucapan</button>
+    </nav>
+
+    <!-- Tamu -->
+    <section class="panel" id="tab-tamu" role="tabpanel" aria-labelledby="t-tamu">
+      <div class="two">
+        <form class="card" id="guest-form">
+          <h2>Tambah tamu</h2>
+          <div class="field">
+            <label for="g-name">Nama tamu</label>
+            <input type="text" id="g-name" maxlength="60" required placeholder="Bapak Ahmad & Keluarga">
+          </div>
+          <div class="field">
+            <label for="g-phone">No. WhatsApp <span class="opt">(opsional)</span></label>
+            <input type="text" id="g-phone" inputmode="tel" placeholder="0812xxxxxxx">
+          </div>
+          <div class="field">
+            <label for="g-group">Kelompok <span class="opt">(opsional)</span></label>
+            <input type="text" id="g-group" maxlength="40" placeholder="Keluarga, Kantor, Teman kuliah">
+          </div>
+          <button class="btn" type="submit">Tambah tamu</button>
+          <p class="status" id="guest-status" role="status"></p>
+        </form>
+
+        <form class="card" id="bulk-form">
+          <h2>Tambah banyak sekaligus</h2>
+          <div class="field">
+            <label for="bulk">Satu tamu per baris: nama, no. WhatsApp, kelompok</label>
+            <textarea id="bulk" rows="7" placeholder="Bapak Ahmad & Keluarga, 081234567890, Keluarga&#10;Dina Pratiwi, 085600011122, Kantor&#10;Tim Proyek Tol X"></textarea>
+          </div>
+          <button class="btn btn-ghost" type="submit">Tambah semua</button>
+          <p class="status" id="bulk-status" role="status"></p>
+        </form>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" id="guest-search" placeholder="Cari nama atau kelompok" aria-label="Cari tamu">
+        <button class="btn btn-ghost btn-sm" type="button" data-export="guests">Unduh CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama</th><th>Kelompok</th><th>RSVP</th><th>Undangan</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+          <tbody id="guest-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RSVP -->
+    <section class="panel" id="tab-rsvp" role="tabpanel" aria-labelledby="t-rsvp" hidden>
+      <div class="toolbar">
+        <select id="rsvp-filter" aria-label="Saring RSVP">
+          <option value="">Semua jawaban</option>
+          <option value="hadir">Hadir</option>
+          <option value="tidak">Tidak hadir</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" type="button" data-export="rsvp">Unduh CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama</th><th>Jawaban</th><th>Jumlah</th><th>Sumber</th><th>Waktu</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+          <tbody id="rsvp-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Ucapan -->
+    <section class="panel" id="tab-ucapan" role="tabpanel" aria-labelledby="t-ucapan" hidden>
+      <div class="toolbar">
+        <span class="muted" id="wish-total"></span>
+        <button class="btn btn-ghost btn-sm" type="button" data-export="wishes">Unduh CSV</button>
+      </div>
+      <ul class="wishes adm-wishes" id="wish-rows"></ul>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>
