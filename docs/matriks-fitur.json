@@ -1,9 +1,9 @@
 {
  "meta": {
-  "gitRev": "acd00194",
-  "lastSyncAt": "2026-12-09T06:24:18Z",
+  "gitRev": "87049585",
+  "lastSyncAt": "2026-12-09T06:25:00Z",
   "repo": "undangan-pernikahan",
-  "gitSubject": "Sistem kerja KMxLMS: ADR, matriks fitur, uji aturan Firestore",
+  "gitSubject": "matriks: jadwal sinkron belum aktif sampai repo GitHub tersambung",
   "sumber": "docs/matriks-fitur.json + ADR-001…ADR-007",
   "jadwal": {
    "keterangan": "Belum aktif: sinkron terjadwal dinyalakan setelah repo GitHub tersambung (fitur 4.8)",
