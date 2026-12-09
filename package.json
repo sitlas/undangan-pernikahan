@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "test": "firebase emulators:exec --only firestore --project demo-undangan \"node --test tests/\"",
-    "matriks": "python3 tools/matriks.py"
+    "matriks": "python3 tools/matriks.py",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "serve": "firebase emulators:start"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",

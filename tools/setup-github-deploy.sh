@@ -2,11 +2,11 @@
 # Sekali jalan di Google Cloud Shell: mengizinkan GitHub Actions dari repo Anda
 # men-deploy ke Firebase TANPA kunci rahasia (Workload Identity Federation).
 #
-#   bash scripts/setup-github-deploy.sh USERNAME_GITHUB/undangan-pernikahan
+#   bash tools/setup-github-deploy.sh            (default: sitlas/undangan-pernikahan)
 #
 set -euo pipefail
 
-REPO="${1:?Pakai: bash scripts/setup-github-deploy.sh USERNAME_GITHUB/NAMA_REPO}"
+REPO="${1:-sitlas/undangan-pernikahan}"
 PROJECT_ID="undangan-pernikahan-9dd88"
 SA_NAME="github-deploy"
 SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"

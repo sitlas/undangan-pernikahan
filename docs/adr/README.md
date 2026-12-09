@@ -1,11 +1,13 @@
-# Architecture Decision Records
+# Index ADR — Undangan Pernikahan
+
+**7 berkas ADR · 7 nomor** · terakhir diperbarui **2026-12-09** · **Nomor bebas berikutnya ADR-008** (jalankan `git fetch` sebelum mengklaim nomor).
 
 Setiap keputusan yang mengubah cara undangan dibangun, disimpan, diamankan, atau di-deploy dicatat sebagai ADR bernomor (pola yang sama dengan repo KMxLMS).
 
 - Nama berkas: `ADR-NNN-judul-singkat.md`, nomor tidak pernah dipakai ulang.
 - Setiap butir keputusan diberi kode `K1`, `K2`, … supaya bisa dirujuk ("ADR-002 K3").
 - ADR yang diganti tidak dihapus: ubah statusnya jadi `Diganti oleh ADR-NNN`.
-- Setiap fitur di `docs/matriks-fitur.json` merujuk ADR-nya di kolom `ref`.
+- Setiap fitur di `docs/matriks/matriks-fitur.json` merujuk ADR-nya di kolom `ref`.
 
 | ADR | Judul | Status |
 |---|---|---|

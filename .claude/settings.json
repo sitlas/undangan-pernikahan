@@ -1,0 +1,14 @@
+{
+  "$comment": "Harness proyek (pola KMxLMS/Vibe×ECC). PreToolUse(Bash): vibe-guard memblokir perintah yang menghapus data produksi atau men-deploy di luar CI tanpa izin; secret-scan menolak commit yang memuat kunci rahasia.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/vibe-guard.sh\"" },
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/secret-scan.sh\"" }
+        ]
+      }
+    ]
+  }
+}

@@ -4,7 +4,7 @@
   "lastSyncAt": "2026-12-09T06:25:00Z",
   "repo": "undangan-pernikahan",
   "gitSubject": "matriks: jadwal sinkron belum aktif sampai repo GitHub tersambung",
-  "sumber": "docs/matriks-fitur.json + ADR-001…ADR-007",
+  "sumber": "docs/matriks/matriks-fitur.json + ADR-001…ADR-007",
   "jadwal": {
    "keterangan": "Belum aktif: sinkron terjadwal dinyalakan setelah repo GitHub tersambung (fitur 4.8)",
    "utcOffsetJam": 7,
@@ -553,9 +553,9 @@
    "tahap": "Sebagian",
    "rilis": "Sebagian",
    "fitur": "Deploy otomatis GitHub Actions",
-   "kriteria": "Push main → uji → deploy hosting & rules; WIF tanpa kunci",
+   "kriteria": "ci.yml: quality + rules (gerbang keras) → deploy hosting & rules dari main; WIF tanpa kunci",
    "batas": "Repo & WIF belum ada",
-   "rute": "/.github/workflows/deploy.yml",
+   "rute": "/.github/workflows/ci.yml",
    "ref": "ADR-005",
    "angka": "",
    "status": {
@@ -580,7 +580,7 @@
    "fitur": "Pratinjau pull request",
    "kriteria": "Kanal pr-<nomor> 7 hari, link ditulis di PR",
    "batas": "",
-   "rute": "/.github/workflows/deploy.yml",
+   "rute": "/.github/workflows/ci.yml",
    "ref": "ADR-005",
    "angka": "",
    "status": {
@@ -627,10 +627,10 @@
    "order": 24,
    "tahap": "Jalan",
    "rilis": "Jalan",
-   "fitur": "ADR & matriks fitur",
-   "kriteria": "docs/adr, docs/matriks-fitur.json, tools/matriks.py, halaman Matrix Fitur Undangan",
+   "fitur": "Sistem kerja KMxLMS",
+   "kriteria": "Struktur repo seperti KMxLMS: README, CLAUDE.md, docs/ (adr, matriks, AUDIT-PROGRESS, DEPLOYMENT, blueprint, assets/DESIGN-SPEC, iterations, runbook), .githooks/pre-push, .claude/, ci.yml; halaman Matrix Fitur Undangan",
    "batas": "",
-   "rute": "docs/",
+   "rute": "docs/ · .claude/ · .githooks/",
    "ref": "ADR-006",
    "angka": "",
    "status": {
@@ -642,8 +642,8 @@
     "prod": "partial"
    },
    "pic": "",
-   "catatan": "Halaman matrix diterbitkan sebagai artifact claude.ai.",
-   "updatedAt": "2026-12-09T06:00:00Z"
+   "catatan": "Halaman matrix diterbitkan sebagai artifact claude.ai. Hook pre-push & vibe-guard diuji lokal 9 Des.",
+   "updatedAt": "2026-12-09T07:30:00Z"
   },
   {
    "id": "4.8",
@@ -682,9 +682,9 @@
   },
   {
    "id": "K-02",
-   "judul": "Repo GitHub private undangan-pernikahan dibuat & kode di-push",
+   "judul": "Repo GitHub private sitlas/undangan-pernikahan dibuat & kode di-push",
    "menahan": "4.4, 4.5, 4.8",
-   "menunggu": "Claude in Chrome tersambung",
+   "menunggu": "push dari Cloud Shell / laptop",
    "status": "terbuka",
    "updatedAt": "2026-12-09T06:00:00Z"
   },

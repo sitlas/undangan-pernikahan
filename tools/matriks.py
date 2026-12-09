@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validasi docs/matriks-fitur.json dan tulis meta dari git (ADR-006 K6).
+"""Validasi docs/matriks/matriks-fitur.json dan tulis meta dari git (ADR-006 K6).
 
   python3 tools/matriks.py           # validasi + perbarui meta (gitRev, gitSubject, lastSyncAt)
   python3 tools/matriks.py --check   # validasi saja (dipakai CI)
@@ -8,7 +8,7 @@ import json, pathlib, re, subprocess, sys
 from datetime import datetime, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PATH = ROOT / "docs" / "matriks-fitur.json"
+PATH = ROOT / "docs" / "matriks" / "matriks-fitur.json"
 LAYERS = ["desain", "api", "fe", "be", "uji", "prod"]
 STATUS = {"done", "partial", "todo", "blocked", "na"}
 TAHAP = {"Jalan", "Sebagian", "Mesin", "Belum", "Gugur"}

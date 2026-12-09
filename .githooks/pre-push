@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+#
+# Undangan pernikahan — gerbang pre-push (pola KMxLMS).
+#
+# Repo private di GitHub Free tidak punya branch protection, jadi hook ini satu-satunya lapisan
+# yang benar-benar menolak push merah dari laptop. Ia cepat (< 2 detik): validasi matriks,
+# rujukan ADR, sintaks JS, dan pemindaian rahasia. Uji aturan Firestore (butuh Java + emulator)
+# tetap urusan CI.
+#
+# Pasang: npm run hooks:install   (= git config core.hooksPath .githooks)
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+fail() { echo "pre-push DITOLAK: $*" >&2; exit 1; }
+
+python3 tools/matriks.py --check >/dev/null || fail "docs/matriks/matriks-fitur.json tidak valid (python3 tools/matriks.py --check)"
+
+for f in public/js/*.js tests/*.mjs; do
+  node --check "$f" 2>/dev/null || fail "sintaks JavaScript salah di $f"
+done
+
+# Rahasia: kunci service account, private key, token. apiKey Firebase web memang publik (ADR-001).
+if git grep -nE '"private_key"|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|ghp_[A-Za-z0-9]{30,}|"type": *"service_account"' -- ':!*.md' ':!.githooks/*' ':!.claude/hooks/*' >/dev/null; then
+  fail "ada yang mirip kunci rahasia di repo (lihat git grep di atas). Jangan commit kunci; deploy memakai Workload Identity (ADR-005)."
+fi
+
+echo "pre-push: matriks, sintaks, dan pemindaian rahasia lulus."
