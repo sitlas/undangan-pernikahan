@@ -1,5 +1,6 @@
 name: Deploy ke Firebase
 
+# Setiap push/PR -> validasi matriks + uji aturan Firestore; deploy hanya bila lulus
 # Push ke main  -> undangan live diperbarui (hosting + aturan Firestore)
 # Pull request  -> link pratinjau sementara (7 hari), undangan live tidak berubah
 on:
@@ -19,7 +20,26 @@ env:
   SERVICE_ACCOUNT: github-deploy@undangan-pernikahan-9dd88.iam.gserviceaccount.com
 
 jobs:
+  uji:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Validasi matriks fitur (ADR-006)
+        run: python3 tools/matriks.py --check
+      - name: Uji aturan Firestore (ADR-002)
+        run: npm test
+
   deploy:
+    needs: uji
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

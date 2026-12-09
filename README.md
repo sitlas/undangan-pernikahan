@@ -7,6 +7,14 @@ Project Firebase: **undangan-pernikahan-9dd88**. Yang sudah disiapkan di Firebas
 - Aturan keamanan dari `firestore.rules` sudah dipublikasikan. Admin: `sitlaswb@gmail.com`
 - Authentication: login Google aktif (dashboard admin hanya memakai tombol Masuk dengan Google)
 
+## Sistem kerja (mengikuti KMxLMS)
+
+- **Keputusan** → `docs/adr/` (ADR-001…, butir K1, K2, …). Lihat `docs/adr/README.md`.
+- **Progres** → `docs/matriks-fitur.json`: setiap fitur dinilai di 6 lapisan (Desain UI, API/rute, Frontend, Backend, QA/Uji, Produksi) plus daftar keputusan yang menahan pekerjaan. Ditampilkan di halaman *Matrix Fitur Undangan*.
+- **Sebelum commit fitur**: ubah kode → perbarui `docs/matriks-fitur.json` (dan ADR bila ada keputusan) → `npm run matriks` → commit.
+- **CI**: setiap push/PR memvalidasi matriks dan menguji aturan Firestore di emulator; deploy hanya jalan bila lulus.
+- Bedanya dengan KMxLMS: server Firebase (Hosting + Firestore + Auth), bukan Laravel di server sendiri (ADR-001).
+
 ## Isi project
 
 | File | Fungsi |
@@ -16,7 +24,11 @@ Project Firebase: **undangan-pernikahan-9dd88**. Yang sudah disiapkan di Firebas
 | `public/js/config.js` | **Satu-satunya file yang perlu Anda ubah**: nama mempelai, orang tua, jadwal, lokasi, rekening, template WA |
 | `firestore.rules` | Aturan keamanan database |
 | `firebase.json` | Pengaturan Hosting & emulator |
-| `.github/workflows/deploy.yml` | Deploy otomatis dari GitHub |
+| `.github/workflows/deploy.yml` | Uji + deploy otomatis dari GitHub |
+| `docs/adr/` | Catatan keputusan (ADR) |
+| `docs/matriks-fitur.json` | Matriks fitur per lapisan |
+| `tools/matriks.py` | Validasi matriks + tulis meta git |
+| `tests/rules.test.mjs` | Uji aturan Firestore (`npm test`, butuh Java) |
 | `scripts/setup-github-deploy.sh` | Izin deploy GitHub → Firebase (sekali jalan di Cloud Shell) |
 
 ## Data di Firestore
