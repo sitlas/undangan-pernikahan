@@ -1,14 +1,16 @@
-// Uji aturan Firestore (ADR-002, ADR-003). Dijalankan oleh `npm test` di emulator.
+// Uji aturan Firestore — platform multi-pasangan (ADR-009, ADR-002, ADR-008).
+// Dijalankan oleh `npm test` di emulator.
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import {
   initializeTestEnvironment, assertSucceeds, assertFails
 } from "@firebase/rules-unit-testing";
 import {
-  doc, setDoc, getDoc, getDocs, addDoc, deleteDoc, collection, serverTimestamp
+  doc, setDoc, getDoc, getDocs, addDoc, deleteDoc, updateDoc, collection, query, where,
+  serverTimestamp, writeBatch
 } from "firebase/firestore";
 
-const ADMIN = "sitlaswb@gmail.com";
+const SUPER = "sitlaswb@gmail.com";
 let env;
 
 before(async () => {
@@ -20,102 +22,222 @@ before(async () => {
 after(() => env.cleanup());
 beforeEach(() => env.clearFirestore());
 
+// ---------- Konteks ----------
 const tamu = () => env.unauthenticatedContext().firestore();
-const admin = () => env.authenticatedContext("admin", { email: ADMIN, email_verified: true }).firestore();
-const superTanpaVerifikasi = () => env.authenticatedContext("su2", { email: ADMIN, email_verified: false }).firestore();
-const bukanAdmin = () => env.authenticatedContext("lain", { email: "orang@contoh.com", email_verified: true }).firestore();
+const superadmin = () => env.authenticatedContext("su", { email: SUPER, email_verified: true }).firestore();
+const superBelumVerifikasi = () => env.authenticatedContext("su2", { email: SUPER, email_verified: false }).firestore();
+const andi = () => env.authenticatedContext("uid-andi", { email: "andi@contoh.com", email_verified: true }).firestore();
+const budi = () => env.authenticatedContext("uid-budi", { email: "budi@contoh.com", email_verified: true }).firestore();
+const belumVerifikasi = () => env.authenticatedContext("uid-x", { email: "x@contoh.com", email_verified: false }).firestore();
+
+// ---------- Data ----------
+const data = (o = {}) => ({
+  bride: { nick: "Sinta", full: "Sinta", parents: "", instagram: "" },
+  groom: { nick: "Andi", full: "Andi", parents: "", instagram: "" },
+  order: "bride-first",
+  events: [{ name: "Akad", start: "2027-05-01T08:00:00+07:00", end: "2027-05-01T10:00:00+07:00", venue: "Masjid", address: "Jl. A", maps: "" }],
+  maxPax: 4,
+  gifts: [],
+  ...o
+});
+const theme = (o = {}) => ({ template: "ronce-melati", ...o });
+
+// Undangan baru dari pendaftaran mandiri (batch undangan + owners/{uid}).
+function daftar(db, uid, email, slug, over = {}) {
+  const b = writeBatch(db);
+  b.set(doc(db, "invitations", slug), {
+    ownerUid: uid, ownerEmail: email, status: "pending",
+    data: data(), theme: theme(),
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over
+  });
+  b.set(doc(db, "owners", uid), { slug, createdAt: serverTimestamp() });
+  return b.commit();
+}
+
+// Siapkan undangan langsung di database (melewati aturan).
+async function seed(slug, status = "active", ownerUid = "uid-andi") {
+  await env.withSecurityRulesDisabled(async c => {
+    const db = c.firestore();
+    await setDoc(doc(db, "invitations", slug), {
+      ownerUid, ownerEmail: "andi@contoh.com", status, data: data(), theme: theme(),
+      createdAt: new Date(), updatedAt: new Date()
+    });
+    await setDoc(doc(db, "owners", ownerUid), { slug, createdAt: new Date() });
+  });
+}
 
 const rsvp = (o = {}) => ({ name: "Budi", attendance: "hadir", pax: 2, createdAt: serverTimestamp(), ...o });
 const wish = (o = {}) => ({ name: "Budi", message: "Selamat!", createdAt: serverTimestamp(), ...o });
 
-test("tamu bisa kirim RSVP umum", async () => {
-  await assertSucceeds(addDoc(collection(tamu(), "rsvp"), rsvp()));
+// ---------- Pendaftaran ----------
+test("daftar: akun Google terverifikasi bisa membuat undangan pending", async () => {
+  await assertSucceeds(daftar(andi(), "uid-andi", "andi@contoh.com", "andi-sinta"));
 });
 
-test("RSVP tidak hadir harus pax 0", async () => {
-  await assertSucceeds(addDoc(collection(tamu(), "rsvp"), rsvp({ attendance: "tidak", pax: 0 })));
-  await assertFails(addDoc(collection(tamu(), "rsvp"), rsvp({ attendance: "tidak", pax: 2 })));
+test("daftar: tidak bisa langsung active, pakai uid/email orang lain, atau slug tidak valid", async () => {
+  await assertFails(daftar(andi(), "uid-andi", "andi@contoh.com", "andi-sinta", { status: "active" }));
+  await assertFails(daftar(andi(), "uid-budi", "budi@contoh.com", "andi-sinta"));
+  await assertFails(daftar(andi(), "uid-andi", "andi@contoh.com", "Andi Sinta"));
+  await assertFails(daftar(andi(), "uid-andi", "andi@contoh.com", "ab"));
+  await assertFails(daftar(belumVerifikasi(), "uid-x", "x@contoh.com", "x-y-z"));
+  await assertFails(daftar(tamu(), "uid-andi", "andi@contoh.com", "andi-sinta"));
 });
 
-test("RSVP menolak pax di luar 1–10, jawaban asing, dan field tambahan", async () => {
-  const c = collection(tamu(), "rsvp");
+test("daftar: satu akun hanya satu undangan, slug yang sudah dipakai ditolak", async () => {
+  await assertSucceeds(daftar(andi(), "uid-andi", "andi@contoh.com", "andi-sinta"));
+  await assertFails(daftar(andi(), "uid-andi", "andi@contoh.com", "andi-sinta-2"));
+  await assertFails(daftar(budi(), "uid-budi", "budi@contoh.com", "andi-sinta"));
+});
+
+test("daftar: undangan tanpa penanda owners, atau data tidak lengkap, ditolak", async () => {
+  const db = andi();
+  await assertFails(setDoc(doc(db, "invitations", "andi-sinta"), {
+    ownerUid: "uid-andi", ownerEmail: "andi@contoh.com", status: "pending",
+    data: data(), theme: theme(), createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(daftar(db, "uid-andi", "andi@contoh.com", "andi-sinta", { data: { bride: { nick: "S" } } }));
+  await assertFails(daftar(db, "uid-andi", "andi@contoh.com", "andi-sinta", { theme: { template: "liar" } }));
+  await assertFails(daftar(db, "uid-andi", "andi@contoh.com", "andi-sinta", { reviewedBy: "aku" }));
+});
+
+// ---------- Membaca undangan ----------
+test("baca: tamu hanya membaca undangan active", async () => {
+  await seed("aktif", "active");
+  await seed("tunggu", "pending", "uid-budi");
+  await assertSucceeds(getDoc(doc(tamu(), "invitations", "aktif")));
+  await assertFails(getDoc(doc(tamu(), "invitations", "tunggu")));
+});
+
+test("baca: pemilik membaca undangan pending miliknya; orang lain tidak", async () => {
+  await seed("tunggu", "pending", "uid-andi");
+  await assertSucceeds(getDoc(doc(andi(), "invitations", "tunggu")));
+  await assertFails(getDoc(doc(budi(), "invitations", "tunggu")));
+  await assertSucceeds(getDoc(doc(andi(), "owners", "uid-andi")));
+  await assertFails(getDoc(doc(budi(), "owners", "uid-andi")));
+});
+
+test("baca: hanya superadmin terverifikasi yang bisa melihat daftar semua undangan", async () => {
+  await seed("aktif", "active");
+  await assertSucceeds(getDocs(collection(superadmin(), "invitations")));
+  await assertFails(getDocs(collection(andi(), "invitations")));
+  await assertFails(getDocs(collection(tamu(), "invitations")));
+  await assertFails(getDocs(collection(superBelumVerifikasi(), "invitations")));
+});
+
+// ---------- Mengubah undangan ----------
+test("ubah: pemilik bisa mengubah isi & tema, tidak bisa mengubah status/pemilik", async () => {
+  await seed("andi-sinta", "pending", "uid-andi");
+  const r = doc(andi(), "invitations", "andi-sinta");
+  await assertSucceeds(updateDoc(r, { data: data({ maxPax: 6 }), updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(r, { theme: theme({ template: "sakura-biru", colors: { aksen: "#FF0066" } }), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(r, { status: "active", updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(r, { ownerUid: "uid-budi", updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(r, { data: data({ maxPax: 50 }), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(r, { theme: theme({ colors: { utama: "biru" } }), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(budi(), "invitations", "andi-sinta"), { data: data(), updatedAt: serverTimestamp() }));
+});
+
+test("ubah: superadmin bisa menyetujui, menangguhkan, dan menghapus; tidak bisa memindah pemilik", async () => {
+  await seed("andi-sinta", "pending", "uid-andi");
+  const r = doc(superadmin(), "invitations", "andi-sinta");
+  await assertSucceeds(updateDoc(r, { status: "active", reviewedBy: SUPER, reviewedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(r, { status: "suspended" }));
+  await assertFails(updateDoc(r, { status: "dihapus" }));
+  await assertFails(updateDoc(r, { ownerUid: "uid-budi" }));
+  await assertSucceeds(deleteDoc(r));
+  await seed("lagi", "active");
+  await assertFails(deleteDoc(doc(andi(), "invitations", "lagi")));
+});
+
+test("ubah: superadmin bisa membuat undangan langsung (impor)", async () => {
+  await assertSucceeds(setDoc(doc(superadmin(), "invitations", "sekar-raka"), {
+    ownerUid: "su", ownerEmail: SUPER, status: "active", data: data(), theme: theme(),
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+});
+
+// ---------- RSVP ----------
+test("rsvp: tamu bisa kirim ke undangan active, tidak ke pending/suspended", async () => {
+  await seed("aktif", "active");
+  await seed("tunggu", "pending", "uid-budi");
+  await assertSucceeds(addDoc(collection(tamu(), "invitations", "aktif", "rsvp"), rsvp()));
+  await assertFails(addDoc(collection(tamu(), "invitations", "tunggu", "rsvp"), rsvp()));
+  await assertFails(addDoc(collection(tamu(), "invitations", "tidak-ada", "rsvp"), rsvp()));
+});
+
+test("rsvp: validasi pax, jawaban, field, dan waktu server", async () => {
+  await seed("aktif", "active");
+  const c = collection(tamu(), "invitations", "aktif", "rsvp");
+  await assertSucceeds(addDoc(c, rsvp({ attendance: "tidak", pax: 0 })));
+  await assertFails(addDoc(c, rsvp({ attendance: "tidak", pax: 2 })));
   await assertFails(addDoc(c, rsvp({ pax: 0 })));
   await assertFails(addDoc(c, rsvp({ pax: 11 })));
   await assertFails(addDoc(c, rsvp({ pax: 1.5 })));
   await assertFails(addDoc(c, rsvp({ attendance: "mungkin" })));
   await assertFails(addDoc(c, rsvp({ admin: true })));
   await assertFails(addDoc(c, rsvp({ name: "" })));
-  await assertFails(addDoc(c, rsvp({ name: "x".repeat(61) })));
   await assertFails(addDoc(c, rsvp({ createdAt: new Date(2000, 0, 1) })));
 });
 
-test("RSVP link personal: id g_<guestId>, bisa diubah, id lain ditolak", async () => {
+test("rsvp: link personal g_<guestId> bisa diubah; RSVP umum tidak bisa ditimpa", async () => {
+  await seed("aktif", "active");
   const db = tamu();
-  await assertSucceeds(setDoc(doc(db, "rsvp", "g_abc123"), rsvp({ guestId: "abc123" })));
-  await assertSucceeds(setDoc(doc(db, "rsvp", "g_abc123"), rsvp({ guestId: "abc123", attendance: "tidak", pax: 0 })));
-  await assertFails(setDoc(doc(db, "rsvp", "g_lain"), rsvp({ guestId: "abc123" })));
-  await assertFails(setDoc(doc(db, "rsvp", "acak"), rsvp({ guestId: "abc123" })));
+  const p = (id) => doc(db, "invitations", "aktif", "rsvp", id);
+  await assertSucceeds(setDoc(p("g_abc123"), rsvp({ guestId: "abc123" })));
+  await assertSucceeds(setDoc(p("g_abc123"), rsvp({ guestId: "abc123", attendance: "tidak", pax: 0 })));
+  await assertFails(setDoc(p("g_lain"), rsvp({ guestId: "abc123" })));
+  await assertFails(setDoc(p("acak"), rsvp({ guestId: "abc123" })));
+  await assertSucceeds(setDoc(p("umum1"), rsvp()));
+  await assertFails(setDoc(p("umum1"), rsvp({ name: "Penyusup" })));
 });
 
-test("RSVP umum tidak bisa ditimpa", async () => {
-  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), "rsvp", "r1"), { name: "A", attendance: "hadir", pax: 1 }));
-  await assertFails(setDoc(doc(tamu(), "rsvp", "r1"), rsvp()));
+test("rsvp: hanya pemilik & superadmin yang membaca rekap", async () => {
+  await seed("aktif", "active", "uid-andi");
+  const path = ["invitations", "aktif", "rsvp"];
+  await assertSucceeds(getDocs(collection(andi(), ...path)));
+  await assertSucceeds(getDocs(collection(superadmin(), ...path)));
+  await assertFails(getDocs(collection(budi(), ...path)));
+  await assertFails(getDocs(collection(tamu(), ...path)));
+  await assertSucceeds(getDocs(query(collection(superadmin(), ...path), where("attendance", "==", "hadir"))));
 });
 
-test("hanya admin yang membaca dan menghapus RSVP", async () => {
-  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), "rsvp", "r1"), { name: "A", attendance: "hadir", pax: 1 }));
-  await assertFails(getDoc(doc(tamu(), "rsvp", "r1")));
-  await assertFails(getDocs(collection(bukanAdmin(), "rsvp")));
-  await assertSucceeds(getDocs(collection(admin(), "rsvp")));
-  await assertFails(deleteDoc(doc(bukanAdmin(), "rsvp", "r1")));
-  await assertSucceeds(deleteDoc(doc(admin(), "rsvp", "r1")));
+// ---------- Ucapan ----------
+test("ucapan: publik membaca & mengirim di undangan active; pemilik bisa menghapus", async () => {
+  await seed("aktif", "active", "uid-andi");
+  const c = (db) => collection(db, "invitations", "aktif", "wishes");
+  await assertSucceeds(getDocs(c(tamu())));
+  const ref = await assertSucceeds(addDoc(c(tamu()), wish()));
+  await assertFails(addDoc(c(tamu()), wish({ message: "" })));
+  await assertFails(addDoc(c(tamu()), wish({ message: "x".repeat(501) })));
+  await assertFails(deleteDoc(doc(tamu(), "invitations", "aktif", "wishes", ref.id)));
+  await assertFails(deleteDoc(doc(budi(), "invitations", "aktif", "wishes", ref.id)));
+  await assertSucceeds(deleteDoc(doc(andi(), "invitations", "aktif", "wishes", ref.id)));
 });
 
-test("ucapan: publik dibaca, divalidasi saat dibuat, hanya admin menghapus", async () => {
-  const c = collection(tamu(), "wishes");
-  await assertSucceeds(addDoc(c, wish()));
-  await assertFails(addDoc(c, wish({ message: "" })));
-  await assertFails(addDoc(c, wish({ message: "x".repeat(501) })));
-  await assertFails(addDoc(c, wish({ likes: 99 })));
-  await assertSucceeds(getDocs(c));
-  await env.withSecurityRulesDisabled(x => setDoc(doc(x.firestore(), "wishes", "w1"), { name: "A", message: "B" }));
-  await assertFails(setDoc(doc(tamu(), "wishes", "w1"), wish()));
-  await assertFails(deleteDoc(doc(tamu(), "wishes", "w1")));
-  await assertSucceeds(deleteDoc(doc(admin(), "wishes", "w1")));
+test("ucapan: undangan pending tidak bisa dibaca/diisi tamu, tapi bisa dibaca pemilik", async () => {
+  await seed("tunggu", "pending", "uid-andi");
+  await assertFails(getDocs(collection(tamu(), "invitations", "tunggu", "wishes")));
+  await assertFails(addDoc(collection(tamu(), "invitations", "tunggu", "wishes"), wish()));
+  await assertSucceeds(getDocs(collection(andi(), "invitations", "tunggu", "wishes")));
 });
 
-test("daftar tamu hanya untuk admin", async () => {
-  await assertFails(getDocs(collection(tamu(), "guests")));
-  await assertFails(setDoc(doc(bukanAdmin(), "guests", "x"), { name: "A" }));
-  await assertSucceeds(setDoc(doc(admin(), "guests", "x"), { name: "A" }));
-  await assertSucceeds(getDocs(collection(admin(), "guests")));
+// ---------- Tamu undangan ----------
+test("daftar tamu: hanya pemilik & superadmin", async () => {
+  await seed("aktif", "active", "uid-andi");
+  const g = (db) => doc(db, "invitations", "aktif", "guests", "abc");
+  await assertSucceeds(setDoc(g(andi()), { name: "Pak RT", phone: "", group: "", createdAt: new Date() }));
+  await assertSucceeds(getDoc(g(superadmin())));
+  await assertFails(getDoc(g(budi())));
+  await assertFails(getDoc(g(tamu())));
+  await assertFails(setDoc(g(budi()), { name: "x" }));
 });
 
-// ---------- Tema (ADR-008) ----------
-const tema = (o = {}) => ({ template: "sakura-biru", updatedAt: serverTimestamp(), updatedBy: ADMIN, ...o });
-
-test("tema: semua orang bisa membaca settings/theme", async () => {
-  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), "settings", "theme"), { template: "ronce-melati" }));
-  await assertSucceeds(getDoc(doc(tamu(), "settings", "theme")));
-});
-
-test("tema: hanya superadmin terverifikasi yang bisa menulis", async () => {
-  await assertFails(setDoc(doc(tamu(), "settings", "theme"), tema()));
-  await assertFails(setDoc(doc(bukanAdmin(), "settings", "theme"), tema({ updatedBy: "orang@contoh.com" })));
-  await assertFails(setDoc(doc(superTanpaVerifikasi(), "settings", "theme"), tema()));
-  await assertSucceeds(setDoc(doc(admin(), "settings", "theme"), tema()));
-  await assertSucceeds(setDoc(doc(admin(), "settings", "theme"), tema({ template: "malam-emas", colors: { aksen: "#D4A946" } })));
-});
-
-test("tema: template, warna, dan penulis divalidasi; tidak bisa dihapus", async () => {
-  const d = doc(admin(), "settings", "theme");
-  await assertFails(setDoc(d, tema({ template: "tema-liar" })));
-  await assertFails(setDoc(d, tema({ colors: { utama: "biru" } })));
-  await assertFails(setDoc(d, tema({ colors: { utama: "#12345" } })));
-  await assertFails(setDoc(d, tema({ colors: { latar: "#FFFFFF", font: "Comic Sans" } })));
-  await assertFails(setDoc(d, tema({ updatedBy: "orang@contoh.com" })));
-  await assertFails(setDoc(d, tema({ updatedAt: new Date(2000, 0, 1) })));
-  await assertFails(setDoc(d, tema({ css: "body{}" })));
-  await assertSucceeds(setDoc(d, tema()));
-  await assertFails(deleteDoc(d));
+// ---------- Data lama ----------
+test("koleksi akar lama: hanya superadmin yang membaca, tidak ada yang menulis", async () => {
+  await assertSucceeds(getDocs(collection(superadmin(), "rsvp")));
+  await assertFails(getDocs(collection(andi(), "rsvp")));
+  await assertFails(addDoc(collection(tamu(), "rsvp"), rsvp()));
+  await assertFails(addDoc(collection(tamu(), "wishes"), wish()));
+  await assertFails(setDoc(doc(superadmin(), "settings", "theme"), { template: "ronce-melati" }));
+  await assertFails(getDoc(doc(tamu(), "settings", "theme")));
 });

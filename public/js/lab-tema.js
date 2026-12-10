@@ -137,7 +137,7 @@ function renderControls() {
 }
 
 /* ---------- Simulasi ---------- */
-const frameUrl = () => `./?lab=1&to=${encodeURIComponent("Bapak/Ibu Tamu")}#lab=${encodeLab(draft)}`;
+const frameUrl = () => `/u/contoh?lab=1&to=${encodeURIComponent("Bapak/Ibu Tamu")}#lab=${encodeLab(draft)}`;
 
 function post() {
   const win = $("#lab-frame")?.contentWindow;

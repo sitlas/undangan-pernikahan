@@ -1,6 +1,6 @@
 # Index ADR — Undangan Pernikahan
 
-**8 berkas ADR · 8 nomor** · terakhir diperbarui **2026-12-09** · **Nomor bebas berikutnya ADR-009** (jalankan `git fetch` sebelum mengklaim nomor).
+**9 berkas ADR · 9 nomor** · terakhir diperbarui **2026-12-10** · **Nomor bebas berikutnya ADR-010** (jalankan `git fetch` sebelum mengklaim nomor).
 
 Setiap keputusan yang mengubah cara undangan dibangun, disimpan, diamankan, atau di-deploy dicatat sebagai ADR bernomor (pola yang sama dengan repo KMxLMS).
 
@@ -12,10 +12,11 @@ Setiap keputusan yang mengubah cara undangan dibangun, disimpan, diamankan, atau
 | ADR | Judul | Status |
 |---|---|---|
 | [ADR-001](ADR-001-firebase-sebagai-server.md) | Firebase sebagai server | Diterima |
-| [ADR-002](ADR-002-model-data-dan-aturan-firestore.md) | Model data & aturan Firestore | Diterima |
+| [ADR-002](ADR-002-model-data-dan-aturan-firestore.md) | Model data & aturan Firestore | Diterima (K1–K3 diganti ADR-009) |
 | [ADR-003](ADR-003-login-admin-hanya-google.md) | Login admin hanya Google | Diterima |
 | [ADR-004](ADR-004-link-tamu-personal.md) | Link tamu personal | Diterima |
 | [ADR-005](ADR-005-deploy-github-actions-tanpa-kunci.md) | Deploy GitHub Actions tanpa kunci | Diterima |
 | [ADR-006](ADR-006-sistem-kerja-adr-dan-matriks-fitur.md) | Sistem kerja: ADR + matriks fitur | Diterima |
 | [ADR-007](ADR-007-tampilan-ronce-melati.md) | Tampilan "ronce melati" | Diterima (K2 diubah ADR-008) |
-| [ADR-008](ADR-008-tema-undangan-dan-superadmin.md) | Tema undangan & peran superadmin | Diterima |
+| [ADR-008](ADR-008-tema-undangan-dan-superadmin.md) | Tema undangan & peran superadmin | Diterima (K1/K3 diubah ADR-009) |
+| [ADR-009](ADR-009-platform-multi-pasangan.md) | Platform multi-pasangan & konsol superadmin | Diterima |

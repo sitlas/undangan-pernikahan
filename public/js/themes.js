@@ -1,6 +1,6 @@
 // Template tema undangan (ADR-008). Cara menambah: docs/runbook/TAMBAH-TEMA.md.
 // Paling mudah: rancang di dashboard > Lab tema, salin kodenya ke THEMES di bawah,
-// tambahkan id-nya di validTheme() pada firestore.rules. tests/themes.test.mjs menjaga keduanya sinkron.
+// tambahkan id-nya di validThemeMap() pada firestore.rules. tests/themes.test.mjs menjaga keduanya sinkron.
 
 export const DEFAULT_THEME = "ronce-melati";
 
@@ -185,8 +185,8 @@ ${rows.join(",\n")}
   },`;
 }
 
-/** Baris daftar template untuk validTheme() di firestore.rules. */
-export const rulesLine = ids => `        && d.template in [${ids.map(i => `'${i}'`).join(", ")}]`;
+/** Baris daftar template untuk validThemeMap() di firestore.rules. */
+export const rulesLine = ids => `        && t.template in [${ids.map(i => `'${i}'`).join(", ")}]`;
 
 /** Gabungkan dokumen settings/theme dengan template-nya. Dokumen rusak → bawaan. */
 export function resolveTheme(doc) {

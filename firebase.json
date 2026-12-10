@@ -7,6 +7,9 @@
     "public": "public",
     "ignore": ["firebase.json", "**/.*"],
     "cleanUrls": true,
+    "rewrites": [
+      { "source": "/u/**", "destination": "/undangan.html" }
+    ],
     "headers": [
       {
         "source": "**/*.@(js|css)",

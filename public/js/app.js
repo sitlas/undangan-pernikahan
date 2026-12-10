@@ -1,10 +1,12 @@
-import { db } from "./firebase.js";
-import { wedding as W } from "./config.js";
+import { db, auth } from "./firebase.js";
+import { wedding as SAMPLE } from "./config.js";
 import { THEMES, DEFAULT_THEME, resolveTheme, resolveCustom, applyTheme, decodeLab } from "./themes.js";
+import { drawRonce } from "./ronce.js";
 import {
-  collection, doc, addDoc, setDoc, serverTimestamp,
+  collection, doc, addDoc, setDoc, getDoc, serverTimestamp,
   query, orderBy, limit, onSnapshot
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -20,8 +22,12 @@ const store = {
 
 const params = new URLSearchParams(location.search);
 
+// Undangan dibuka di /u/{slug} (ADR-009 K2).
+const slug = (location.pathname.match(/^\/u\/([a-z0-9-]{3,40})\/?$/) || [])[1] || "";
+const themeKey = `theme:${slug}`;
+
 /* ---------- Tema (ADR-008) ---------- */
-// Urutan: ?lab=1 (simulasi Lab tema) → ?tema= (pratinjau) → cache perangkat → settings/theme di Firestore.
+// Urutan: ?lab=1 (simulasi Lab tema) → ?tema= (pratinjau) → cache perangkat → tema di dokumen undangan.
 // Simulasi & pratinjau tidak menyimpan apa pun.
 let theme = resolveTheme(null);
 let ronceReady = false; // ornamen baru digambar setelah fungsinya siap (lihat bawah)
@@ -67,13 +73,63 @@ if (labMode) {
   setTheme({ template: previewId, colors: { utama: hex(params.get("utama")), aksen: hex(params.get("aksen")), latar: hex(params.get("latar")) } });
   pill(`Pratinjau tema ${THEMES[previewId].name}, belum disimpan`);
 } else {
-  setTheme(store.get("theme:last") || { template: DEFAULT_THEME });
-  onSnapshot(doc(db, "settings", "theme"), snap => {
-    const d = snap.exists() ? snap.data() : { template: DEFAULT_THEME };
-    const plain = { template: d.template, colors: d.colors || {} };
-    store.set("theme:last", plain);
-    setTheme(plain);
-  }, err => console.warn("Tema bawaan dipakai:", err.code || err));
+  setTheme(store.get(themeKey) || { template: DEFAULT_THEME });
+}
+
+/* ---------- Muat undangan (ADR-009) ---------- */
+// Lab tema memakai contoh dari config.js. Undangan yang belum aktif hanya terbuka untuk
+// pemilik/superadmin yang sudah masuk (pratinjau).
+async function loadInvitation() {
+  if (!slug) return null;
+  const ref = doc(db, "invitations", slug);
+  try {
+    const s = await getDoc(ref);
+    return s.exists() ? s.data() : null;
+  } catch (err) {
+    if (err.code !== "permission-denied") throw err;
+    const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); });
+    if (!user) return { blocked: true };
+    try {
+      const s = await getDoc(ref);
+      return s.exists() ? s.data() : null;
+    } catch { return { blocked: true }; }
+  }
+}
+
+function showNotice(title, text) {
+  document.body.classList.remove("locked");
+  $("#cover").hidden = true;
+  $(".layout").hidden = true;
+  $("#notice-title").textContent = title;
+  $("#notice-text").textContent = text;
+  $("#notice").hidden = false;
+  document.title = title;
+}
+
+let W = SAMPLE;
+const INV = labMode ? null : await loadInvitation().catch(err => { console.error(err); return { failed: true }; });
+if (!labMode) {
+  if (!INV) {
+    showNotice("Undangan tidak ditemukan", "Periksa kembali link yang Anda terima dari kedua mempelai.");
+    await new Promise(() => {});              // berhenti di sini: tidak ada yang perlu dirender
+  }
+  if (INV.failed) {
+    showNotice("Undangan belum bisa dimuat", "Periksa koneksi internet, lalu muat ulang halaman ini.");
+    await new Promise(() => {});
+  }
+  if (INV.blocked) {
+    showNotice("Undangan belum aktif", "Undangan ini masih menunggu persetujuan atau sedang dinonaktifkan. Silakan hubungi kedua mempelai.");
+    await new Promise(() => {});
+  }
+  W = INV.data;
+  if (!previewId) {
+    const t = { template: INV.theme?.template || DEFAULT_THEME, colors: INV.theme?.colors || {} };
+    store.set(themeKey, t);
+    setTheme(t);
+  }
+  if (INV.status !== "active") pill(INV.status === "pending"
+    ? "Pratinjau pemilik · undangan menunggu persetujuan"
+    : "Pratinjau pemilik · undangan dinonaktifkan");
 }
 
 /* ---------- Tamu dari link: ?to=Nama&g=idTamu ---------- */
@@ -162,62 +218,7 @@ function tick() {
 if (tick()) setInterval(tick, 1000);
 
 /* ---------- Ronce melati ---------- */
-const NS = "http://www.w3.org/2000/svg";
-const svgEl = (tag, attrs) => {
-  const n = document.createElementNS(NS, tag);
-  for (const k in attrs) n.setAttribute(k, attrs[k]);
-  return n;
-};
-// Kuncup per bentuk ornamen tema: melati (lonjong), sakura (kelopak), mutiara (bulat).
-function bud(shape, x, y, o) {
-  if (shape === "mutiara") return svgEl("circle", { cx: x, cy: y, r: 3.6, fill: o.bud, stroke: o.budStroke, "stroke-width": .8 });
-  if (shape === "sakura") {
-    const g = svgEl("g", { transform: `translate(${x} ${y})` });
-    for (let p = 0; p < 5; p++) g.append(svgEl("ellipse", { cx: 0, cy: -2.6, rx: 2.1, ry: 2.9, fill: o.bud, stroke: o.budStroke, "stroke-width": .5, transform: `rotate(${p * 72})` }));
-    return g;
-  }
-  return svgEl("ellipse", { cx: x, cy: y, rx: 3.3, ry: 5.2, fill: o.bud, stroke: o.budStroke, "stroke-width": .6 });
-}
-function drawRonce(box) {
-  const o = theme.ornament;
-  const { width: Wd, height: H } = box.getBoundingClientRect();
-  if (!Wd || !H) return;
-  // Satu untai tiap ±44px, jumlah ganjil supaya ada untai di tengah.
-  const count = Math.max(5, Math.round(Wd / 44) | 1);
-  const svg = svgEl("svg", { viewBox: `0 0 ${Wd} ${H}`, width: Wd, height: H });
-  for (let i = 0; i < count; i++) {
-    const t = i / (count - 1);
-    const x = 18 + t * (Wd - 36) + (Math.sin(i * 7.3) * 5);
-    // Ronce lebih panjang di tepi, lebih pendek di tengah: membingkai nama.
-    const len = H * (.26 + Math.pow(Math.abs(t - .5) * 2, 2) * .64) + (i % 2) * 14;
-    const g = svgEl("g", { class: "strand" });
-    g.style.setProperty("--dur", `${5 + (i % 4) * .9}s`);
-    g.style.setProperty("--delay", `${-(i * .7)}s`);
-    g.style.setProperty("--amp", `${1 + (i % 3) * .5}deg`);
-    g.append(svgEl("line", { x1: x, y1: 0, x2: x, y2: len, stroke: o.thread, "stroke-width": 1, opacity: .7 }));
-    for (let y = 10; y < len - 12; y += 15) {
-      const side = (y / 15) % 2 ? 1.2 : -1.2;
-      g.append(bud(o.shape, x + side, y, o));
-    }
-    const fy = len + 2, flower = svgEl("g", { transform: `translate(${x} ${fy})` });
-    if (o.shape === "mutiara") {
-      flower.append(svgEl("circle", { r: 6.5, fill: o.bud, stroke: o.budStroke, "stroke-width": 1.2 }));
-      flower.append(svgEl("circle", { r: 2.2, fill: o.center }));
-    } else {
-      for (let p = 0; p < 5; p++) {
-        flower.append(svgEl("ellipse", {
-          cx: 0, cy: -6.5, rx: o.shape === "sakura" ? 4.4 : 3.6, ry: 6.5, fill: o.bud, stroke: o.budStroke, "stroke-width": .6,
-          transform: `rotate(${p * 72})`
-        }));
-      }
-      flower.append(svgEl("circle", { r: 2.4, fill: o.center }));
-    }
-    g.append(flower);
-    svg.append(g);
-  }
-  box.replaceChildren(svg);
-}
-function drawAll() { $$("[data-ronce]").forEach(drawRonce); }
+function drawAll() { $$("[data-ronce]").forEach(box => drawRonce(box, theme.ornament)); }
 drawAll();
 ronceReady = true;
 let lastW = innerWidth, rt;
@@ -269,7 +270,7 @@ rsvpForm.addEventListener("change", e => {
   if (e.target.name === "attendance") $("#pax-field").hidden = e.target.value !== "hadir";
 });
 
-const rsvpKey = `rsvp:${guestId || "umum"}`;
+const rsvpKey = `rsvp:${slug}:${guestId || "umum"}`;
 function showDone(r) {
   $("#rsvp-done-text").textContent = r.attendance === "hadir"
     ? `Terima kasih, ${r.name}. Kami catat Anda hadir bersama ${r.pax} orang.`
@@ -319,8 +320,8 @@ rsvpForm.addEventListener("submit", async e => {
   btn.disabled = true;
   setStatus(status, "Mengirim konfirmasi…");
   try {
-    if (guestId) await setDoc(doc(db, "rsvp", `g_${guestId}`), data);
-    else await addDoc(collection(db, "rsvp"), data);
+    if (guestId) await setDoc(doc(db, "invitations", slug, "rsvp", `g_${guestId}`), data);
+    else await addDoc(collection(db, "invitations", slug, "rsvp"), data);
     const r = { name: data.name, attendance: att, pax: data.pax };
     store.set(rsvpKey, r);
     setStatus(status, "");
@@ -353,7 +354,7 @@ wishForm.addEventListener("submit", async e => {
   btn.disabled = true;
   setStatus(status, "Mengirim ucapan…");
   try {
-    await addDoc(collection(db, "wishes"), {
+    await addDoc(collection(db, "invitations", slug, "wishes"), {
       name: name.slice(0, 60),
       message: message.slice(0, 500),
       createdAt: serverTimestamp()
@@ -380,8 +381,9 @@ const rel = d => {
 };
 
 const LIMIT = 100;
-onSnapshot(
-  query(collection(db, "wishes"), orderBy("createdAt", "desc"), limit(LIMIT)),
+if (labMode) $("#wishes").replaceChildren(el("li", { className: "empty", textContent: "Contoh: ucapan tamu tampil di sini." }));
+else onSnapshot(
+  query(collection(db, "invitations", slug, "wishes"), orderBy("createdAt", "desc"), limit(LIMIT)),
   snap => {
     const list = $("#wishes");
     const n = snap.size;
