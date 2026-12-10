@@ -1,10 +1,10 @@
 # Runbook — Menambah tema undangan
 
-Dasar: ADR-008 (K2, K7). Template tema ada di kode (`public/js/themes.js`), bukan di database. Tema baru masuk lewat commit → PR → CI → deploy, lalu superadmin bisa memilihnya di tab **Tema**.
+Dasar: ADR-008 (K2, K7). Template tema ada di kode (`public/js/themes.js`), bukan di database. Tema baru masuk lewat commit → PR → CI → deploy, lalu setiap pasangan bisa memilihnya di tab **Tema** dashboard mereka.
 
 ## Cara cepat: Lab tema (disarankan)
 
-1. Masuk dashboard (`/admin.html`) dengan akun superadmin → tab **Lab tema**.
+1. Buka konsol superadmin (`/super`) → tab **Lab tema**.
 2. **Titik awal:** pilih template yang paling mirip → *Mulai dari template ini*.
 3. **Nama tema:** isi nama (mis. *Pantai Senja*). ID terisi otomatis (`pantai-senja`); boleh diubah, huruf kecil/angka/tanda `-`.
 4. **Warna:** pilih 3 warna dasar (utama, aksen, latar) → *Turunkan warna lain otomatis*. Setel token satu per satu di *Semua warna (12 token)* bila perlu. Kode HEX bisa ditempel langsung.
@@ -13,7 +13,7 @@ Dasar: ADR-008 (K2, K7). Template tema ada di kode (`public/js/themes.js`), buka
 7. **Keterbacaan warna:** semua baris harus ✓. Bila ada ✗, klik *Perbaiki kontras otomatis* atau setel warnanya.
 8. **Tambahkan ke undangan:** ikuti 4 langkah di kartu bawah:
    - *Salin kode tema* → tempel di dalam `THEMES` pada `public/js/themes.js` (sebelum `};` penutup).
-   - *Salin baris aturan* → ganti baris `d.template in [...]` di `validTheme()` pada `firestore.rules`.
+   - *Salin baris aturan* → ganti baris `t.template in [...]` di `validThemeMap()` pada `firestore.rules`.
    - Jalankan `npm run test:tema`.
    - Matriks + commit + PR (di bawah).
 
@@ -32,7 +32,7 @@ git commit -am "feat(tema): tambah tema Pantai Senja, refs ADR-008"
 git push -u origin HEAD                # gerbang pre-push ikut menjalankan uji tema
 ```
 
-Buka PR ke `main`. CI menjalankan uji aturan + uji tema dan membuat kanal pratinjau `pr-<nomor>`; cek `https://…--pr-<nomor>-….web.app/?tema=pantai-senja`. Setelah merge, CI men-deploy; pilih tema di tab **Tema** → *Simpan tema*. Ubah `prod` di matriks jadi `done` setelah dicek di web.app.
+Buka PR ke `main`. CI menjalankan uji aturan + uji tema dan membuat kanal pratinjau `pr-<nomor>`; cek `https://…--pr-<nomor>-….web.app/u/<slug-aktif>?tema=pantai-senja`. Setelah merge, CI men-deploy; tema muncul di tab **Tema** setiap dashboard pasangan. Ubah `prod` di matriks jadi `done` setelah dicek di web.app.
 
 ## Cara manual (tanpa Lab)
 
@@ -58,6 +58,6 @@ Salin satu entri di `THEMES`, ubah `id` (sama dengan kuncinya), `name`, `desc`, 
 
 ## Menghapus tema
 
-1. Pastikan tema itu tidak sedang aktif (tab **Tema**). Bila aktif, ganti dulu ke tema lain dan simpan.
+1. Tema yang dihapus tidak bisa disimpan lagi; undangan yang masih memakainya otomatis tampil dengan Ronce Melati.
 2. Hapus entri di `THEMES` dan id-nya di `firestore.rules`, jalankan `npm run test:tema`, commit, PR.
-3. Bila `settings/theme` masih menunjuk id yang dihapus, undangan otomatis memakai tema bawaan (ADR-008 K4).
+3. Undangan yang `theme.template`-nya masih id lama tampil dengan tema bawaan (ADR-008 K4), dan pemiliknya perlu memilih tema baru sebelum bisa menyimpan perubahan tema.

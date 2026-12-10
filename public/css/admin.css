@@ -153,3 +153,39 @@ td.actions .btn { margin-left: 6px; }
 .lab-steps p { margin: 0 0 8px; }
 .lab-steps pre { margin: 0 0 8px; background: #172019; color: #e8efe6; padding: 14px; border-radius: 10px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
 .lab-steps pre code { background: none; padding: 0; color: inherit; font-size: inherit; white-space: pre; }
+
+/* Buat undangan & data undangan (ADR-009) */
+.login .create-card { width: min(560px, 100%); }
+.create-card .two { margin: 0; }
+@media (min-width: 560px) { .create-card .two { grid-template-columns: 1fr 1fr; } }
+.slug-input { display: flex; align-items: stretch; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; }
+.slug-input span { display: grid; place-items: center; padding: 0 10px; background: var(--soft); color: var(--muted); font-size: 13px; white-space: nowrap; max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
+.slug-input input { border: 0 !important; border-radius: 0 !important; min-width: 0; flex: 1; }
+.create-when { display: grid; gap: 10px; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .9fr); }
+.create-foot { margin: 0; }
+.banner-err { background: #f8e1dc; border-color: #e3b1a5; color: #7a2214; }
+
+.editor { display: grid; gap: 18px; }
+.ed-section { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: grid; gap: 12px; }
+.ed-section h3 { margin: 0; font-size: 17px; }
+.ed-section .two { margin: 0; }
+.ed-group, .ed-item { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 0; display: grid; gap: 10px; min-width: 0; }
+.ed-group legend, .ed-item legend { font-weight: 700; font-size: 14px; padding: 0 6px; }
+.ed-list { display: grid; gap: 12px; }
+.ed-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.ed-item .link-btn { justify-self: start; }
+.editor-actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 0; background: linear-gradient(transparent, var(--bg) 30%); margin-top: 6px; }
+.editor-actions .status { flex-basis: 100%; margin: 0; }
+
+/* Konsol superadmin (ADR-009 K5) */
+.super-table td.num, .super-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.super-table .slug { font-size: 13px; color: var(--muted); }
+.super-table .owner { font-size: 14px; color: var(--muted); }
+.super-page #app-view { max-width: 1320px; }
+.super-table td.actions { min-width: 150px; }
+.super-table td.actions .btn, .super-table td.actions .link-btn { margin: 3px 0 3px 6px; }
+.migrate-card { max-width: 640px; display: grid; gap: 12px; }
+.migrate-card p { margin: 0; }
+.ed-section > .btn { justify-self: start; }
+#tab-pasangan .toolbar input[type="search"] { flex: 1 1 260px; min-width: 0; }
+.super-table .owner, .super-table td:nth-child(4), .super-table td:nth-child(9) { white-space: nowrap; }

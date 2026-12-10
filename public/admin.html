@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
 
@@ -17,11 +17,52 @@
   <main class="login" id="login-view" hidden>
     <div class="card login-card">
       <p class="eyebrow muted">Dashboard undangan</p>
-      <h1 class="adm-title">Masuk sebagai admin</h1>
+      <h1 class="adm-title">Kelola undangan Anda</h1>
       <button class="btn" type="button" id="google-login">Masuk dengan Google</button>
-      <p class="hint">Hanya akun Google yang terdaftar sebagai admin yang bisa membuka rekap.</p>
+      <p class="hint">Belum punya undangan? Masuk dulu, lalu buat undangan baru dalam satu menit.</p>
       <p class="status" id="login-status" role="status"></p>
     </div>
+  </main>
+
+  <!-- Buat undangan baru (ADR-009 K3) -->
+  <main class="login" id="create-view" hidden>
+    <form class="card login-card create-card" id="create-form">
+      <p class="eyebrow muted">Undangan baru</p>
+      <h1 class="adm-title">Buat undangan digital</h1>
+      <div class="two">
+        <div class="field">
+          <label for="c-bride">Panggilan mempelai wanita</label>
+          <input type="text" id="c-bride" maxlength="30" required placeholder="Sinta">
+        </div>
+        <div class="field">
+          <label for="c-groom">Panggilan mempelai pria</label>
+          <input type="text" id="c-groom" maxlength="30" required placeholder="Andi">
+        </div>
+      </div>
+      <div class="field">
+        <label for="c-slug">Alamat undangan</label>
+        <div class="slug-input"><span id="c-prefix">/u/</span><input type="text" id="c-slug" maxlength="40" required pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]" placeholder="sinta-andi" autocomplete="off" spellcheck="false"></div>
+        <small class="hint">Huruf kecil, angka, dan tanda -. Tidak bisa diubah setelah dibuat.</small>
+      </div>
+      <div class="create-when">
+        <div class="field">
+          <label for="c-date">Tanggal akad</label>
+          <input type="date" id="c-date" required>
+        </div>
+        <div class="field">
+          <label for="c-time">Jam</label>
+          <input type="time" id="c-time" required value="08:00">
+        </div>
+        <div class="field">
+          <label for="c-zone">Zona</label>
+          <select id="c-zone"><option value="+07:00">WIB</option><option value="+08:00">WITA</option><option value="+09:00">WIT</option></select>
+        </div>
+      </div>
+      <p class="hint">Undangan baru menunggu persetujuan pengelola platform sebelum bisa dibuka tamu. Pengelola platform dapat melihat data undangan dan daftar tamu untuk pemantauan dan bantuan.</p>
+      <button class="btn" type="submit">Buat undangan</button>
+      <p class="status" id="create-status" role="status"></p>
+      <p class="hint create-foot"><span id="create-email"></span> · <button class="link-btn" type="button" id="create-logout">Ganti akun</button> <a class="link-btn" id="create-super" href="/super" hidden>Konsol superadmin</a></p>
+    </form>
   </main>
 
   <!-- Dashboard -->
@@ -32,15 +73,15 @@
         <h1 class="adm-title" id="couple-title"></h1>
       </div>
       <div class="topbar-actions">
-        <a class="btn btn-ghost btn-sm" href="./" target="_blank" rel="noopener">Lihat undangan</a>
+        <a class="btn btn-ghost btn-sm" id="super-link" href="/super" hidden>Konsol superadmin</a>
+        <a class="btn btn-ghost btn-sm" id="view-link" href="/" target="_blank" rel="noopener">Lihat undangan</a>
         <button class="btn btn-ghost btn-sm" id="logout" type="button">Keluar</button>
       </div>
     </header>
 
+    <p class="banner" id="inv-banner" hidden></p>
     <p class="banner" id="denied" hidden>
-      Akun <b id="denied-email"></b> belum terdaftar sebagai admin. Tambahkan email ini ke fungsi
-      <code>isAdmin()</code> di <code>firestore.rules</code>, lalu jalankan
-      <code>firebase deploy --only firestore:rules</code>.
+      Akun <b id="denied-email"></b> tidak punya akses ke undangan ini.
     </p>
 
     <section class="stats" aria-label="Ringkasan">
@@ -55,8 +96,8 @@
       <button role="tab" aria-selected="true" aria-controls="tab-tamu" id="t-tamu">Daftar tamu</button>
       <button role="tab" aria-selected="false" aria-controls="tab-rsvp" id="t-rsvp">RSVP</button>
       <button role="tab" aria-selected="false" aria-controls="tab-ucapan" id="t-ucapan">Ucapan</button>
-      <button role="tab" aria-selected="false" aria-controls="tab-tema" id="t-tema" hidden>Tema</button>
-      <button role="tab" aria-selected="false" aria-controls="tab-lab" id="t-lab" hidden>Lab tema</button>
+      <button role="tab" aria-selected="false" aria-controls="tab-data" id="t-data">Data undangan</button>
+      <button role="tab" aria-selected="false" aria-controls="tab-tema" id="t-tema">Tema</button>
     </nav>
 
     <!-- Tamu -->
@@ -130,7 +171,17 @@
       <ul class="wishes adm-wishes" id="wish-rows"></ul>
     </section>
 
-    <!-- Tema (superadmin, ADR-008) -->
+    <!-- Data undangan (ADR-009 K1) -->
+    <section class="panel" id="tab-data" role="tabpanel" aria-labelledby="t-data" hidden>
+      <form class="editor" id="data-form" novalidate></form>
+      <div class="editor-actions">
+        <button class="btn" type="button" id="data-save">Simpan data undangan</button>
+        <a class="btn btn-ghost" id="data-preview" href="/" target="_blank" rel="noopener">Lihat undangan</a>
+        <p class="status" id="data-status" role="status"></p>
+      </div>
+    </section>
+
+    <!-- Tema undangan ini (ADR-009 K6) -->
     <section class="panel" id="tab-tema" role="tabpanel" aria-labelledby="t-tema" hidden>
       <p class="muted theme-now" id="theme-now">Memuat tema aktif…</p>
       <div class="themes" id="theme-list" role="group" aria-label="Template tema"></div>
@@ -148,57 +199,10 @@
       </div>
     </section>
 
-    <!-- Lab tema (superadmin, ADR-008 K7): simulasi saja, tidak menulis ke database -->
-    <section class="panel" id="tab-lab" role="tabpanel" aria-labelledby="t-lab" hidden>
-      <p class="muted lab-intro">Rancang tema baru dan lihat langsung di undangan. Tidak ada yang tersimpan ke database: hasilnya kode yang ditambahkan ke repo, lalu tema muncul di tab Tema setelah deploy.</p>
-      <div class="lab">
-        <div class="lab-side">
-          <form class="card lab-form" id="lab-form" onsubmit="return false"></form>
-          <button class="link-btn" type="button" id="lab-reset">Mulai ulang dari Ronce Melati</button>
-        </div>
-        <div class="lab-stage">
-          <div class="lab-toolbar">
-            <div class="seg" id="lab-view" role="group" aria-label="Bagian undangan"></div>
-            <div class="seg" id="lab-device" role="group" aria-label="Ukuran layar"></div>
-            <a class="btn btn-ghost btn-sm" id="lab-open" href="./?lab=1" target="_blank" rel="noopener">Buka di tab baru</a>
-          </div>
-          <div class="lab-screen" id="lab-screen"></div>
-          <div class="card lab-check">
-            <h2>Keterbacaan warna</h2>
-            <p class="hint" id="lab-contrast-sum"></p>
-            <ul class="lab-contrast" id="lab-contrast"></ul>
-            <button class="btn btn-sm" type="button" id="lab-fix" hidden>Perbaiki kontras otomatis</button>
-            <ul class="lab-errors" id="lab-errors" role="alert" hidden></ul>
-          </div>
-        </div>
-      </div>
-
-      <div class="card lab-code" id="lab-code">
-        <h2>Tambahkan tema ke undangan</h2>
-        <p class="hint" id="lab-warn" hidden>Masih ada warna yang kurang terbaca. Uji <code>npm run test:tema</code> akan menolaknya, jadi perbaiki dulu.</p>
-        <ol class="lab-steps">
-          <li>
-            <p>Tempel kode ini di dalam <code>THEMES</code> pada <code>public/js/themes.js</code>, sebelum kurung tutup <code>};</code>.</p>
-            <pre><code id="lab-code-theme"></code></pre>
-            <button class="btn btn-sm" type="button" id="lab-copy-theme">Salin kode tema</button>
-          </li>
-          <li>
-            <p>Di <code>firestore.rules</code>, fungsi <code>validTheme()</code>: ganti baris <code>d.template in [...]</code> dengan baris ini.</p>
-            <pre><code id="lab-code-rules"></code></pre>
-            <button class="btn btn-sm" type="button" id="lab-copy-rules">Salin baris aturan</button>
-          </li>
-          <li>
-            <p>Jalankan uji tema. Uji ini memeriksa struktur, kontras, dan kecocokan dengan aturan.</p>
-            <pre><code id="lab-code-test"></code></pre>
-          </li>
-          <li><p>Tambah baris di matriks, commit <code>feat(tema): tambah tema …, refs ADR-008</code>, push, buka PR. Setelah merge, tema baru muncul di tab Tema. Panduan lengkap: <code>docs/runbook/TAMBAH-TEMA.md</code>.</p></li>
-        </ol>
-      </div>
-    </section>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/admin.js"></script>
+  <script type="module" src="/js/admin.js"></script>
 </body>
 </html>

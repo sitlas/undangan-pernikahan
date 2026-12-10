@@ -12,23 +12,36 @@
 | Koneksi Firebase | `public/js/firebase.js` | Inisialisasi SDK; emulator otomatis di localhost |
 | Aturan | `firestore.rules` | Validasi & otorisasi (pengganti backend, ADR-001/002) |
 
-Modul tidak saling impor kecuali lewat `firebase.js`, `config.js`, dan `themes.js`.
+Modul tidak saling impor kecuali lewat `firebase.js`, `config.js`, `themes.js`, `ronce.js`, dan `editor.js`.
 
-## Model data (ADR-002)
+## Model data (ADR-009)
 
 ```
-rsvp/{auto | g_<guestId>}   name, attendance(hadir|tidak), pax, guestId?, note?, createdAt
-wishes/{auto}               name, message, createdAt
-guests/{guestId}            name, phone, group, createdAt, sentAt?
-settings/theme              template, colors?{utama,aksen,latar}, updatedAt, updatedBy   (ADR-008)
+invitations/{slug}                 ownerUid, ownerEmail, status(pending|active|suspended),
+                                   data{bride,groom,order,opening,events[],timezoneLabel,maxPax,gifts[],giftAddress,closing,closingGreeting,waTemplate},
+                                   theme{template, colors?{utama,aksen,latar}}, createdAt, updatedAt, reviewedBy?, reviewedAt?
+invitations/{slug}/rsvp/{auto | g_<guestId>}   name, attendance(hadir|tidak), pax, guestId?, note?, createdAt
+invitations/{slug}/wishes/{auto}               name, message, createdAt
+invitations/{slug}/guests/{guestId}            name, phone, group, createdAt, sentAt?
+owners/{uid}                       slug, createdAt          (satu akun = satu undangan)
+rsvp | wishes | guests | settings  data lama sebelum ADR-009: hanya-baca superadmin
 ```
 
-| Koleksi | Tamu (tanpa login) | Admin (email di `isAdmin()`) |
+| Data | Tamu (tanpa login) | Pemilik undangan | Superadmin (`isSuperAdmin()`) |
+|---|---|---|---|
+| `invitations/{slug}` | get bila `active` | get; create (pending, + `owners`); update `data`/`theme` | get, list, create, update status, delete |
+| `…/rsvp` | create/update `g_` bila `active` (validasi) | read, delete | semua |
+| `…/wishes` | read, create bila `active` | read, delete | semua |
+| `…/guests` | — | read, write | read, write |
+
+## Halaman
+
+| Rute | Berkas | Isi |
 |---|---|---|
-| `rsvp` | create (validasi); update hanya `g_<guestId>` | read, delete |
-| `wishes` | read, create (validasi) | read, delete |
-| `guests` | — | read, write |
-| `settings/theme` | read | read; write hanya superadmin (`isSuperAdmin()`, email terverifikasi) |
+| `/` | `index.html` | Halaman platform; link lama `/?to=&g=` dialihkan ke `/u/sekar-raka` |
+| `/u/{slug}` | `undangan.html` + `app.js` (rewrite Hosting) | Undangan satu pasangan |
+| `/admin` | `admin.html` + `admin.js` + `editor.js` | Buat undangan, data undangan, tamu, RSVP, ucapan, tema; `?inv=slug` untuk superadmin |
+| `/super` | `super.html` + `super.js` + `lab-tema.js` | Konsol superadmin: pantau, setujui, nonaktifkan, Lab tema, migrasi |
 
 ## Stack & rasional
 

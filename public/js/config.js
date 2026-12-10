@@ -13,13 +13,15 @@ export const firebaseConfig = {
   appId: "1:189646053407:web:191e1e2f1466bade71f52a"
 };
 
-// Peran (ADR-008). Hanya untuk menampilkan tab Tema di dashboard; pengaman sebenarnya
-// adalah isSuperAdmin() di firestore.rules. Samakan daftar ini dengan aturan itu.
+// Superadmin platform (ADR-009 K4). Hanya untuk tampilan (konsol /super, tombol di dashboard);
+// pengaman sebenarnya adalah isSuperAdmin() di firestore.rules. Samakan daftar ini dengan aturan itu.
 export const roles = {
   superadmins: ["sitlaswb@gmail.com"]
 };
 
-// 2) Data pernikahan. Nama di bawah hanya contoh.
+// 2) Contoh isi undangan. Sejak ADR-009 isi undangan setiap pasangan disimpan di Firestore
+//    (invitations/{slug}.data) dan diubah dari dashboard. Objek ini dipakai sebagai isi awal
+//    undangan baru, simulasi Lab tema, dan impor undangan Sekar & Raka (/u/sekar-raka).
 export const wedding = {
   bride: {
     nick: "Sekar",

@@ -1,12 +1,15 @@
 rules_version = '2';
 
-// Aturan keamanan Firestore untuk undangan digital.
-// Tamu (tanpa login) hanya boleh MENGIRIM RSVP & ucapan, dan MEMBACA ucapan.
-// Rekap RSVP dan daftar tamu hanya bisa dibaca admin yang login.
+// Aturan keamanan Firestore — platform undangan multi-pasangan (ADR-009).
+//   invitations/{slug}                 isi undangan, status, tema, pemilik
+//   invitations/{slug}/guests|rsvp|wishes
+//   owners/{uid}                       penanda "satu akun = satu undangan"
+// Koleksi akar lama (rsvp, wishes, guests, settings) hanya-baca untuk superadmin (migrasi, ADR-009 K7).
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Superadmin: boleh mengganti tema (ADR-008). Samakan dengan roles.superadmins di config.js.
+    // ---------- Peran ----------
+    // Superadmin platform. Samakan dengan roles.superadmins di public/js/config.js.
     function isSuperAdmin() {
       return request.auth != null
         && request.auth.token.email_verified == true
@@ -15,39 +18,69 @@ service cloud.firestore {
         ];
     }
 
-    // Admin dashboard: kelola tamu, RSVP, ucapan. Superadmin juga admin.
-    function isAdmin() {
-      return isSuperAdmin()
-        || (request.auth != null
-          && request.auth.token.email in [
-            'sitlaswb@gmail.com'
-          ]);
+    function signedInVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function invitation(slug) {
+      return get(/databases/$(database)/documents/invitations/$(slug)).data;
+    }
+
+    function isOwner(slug) {
+      return request.auth != null && invitation(slug).ownerUid == request.auth.uid;
+    }
+
+    function canManage(slug) {
+      return isSuperAdmin() || isOwner(slug);
+    }
+
+    function isActive(slug) {
+      return invitation(slug).status == 'active';
+    }
+
+    // ---------- Validasi ----------
+    function isText(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
     }
 
     function isHex(v) {
       return v is string && v.matches('^#[0-9A-Fa-f]{6}$');
     }
 
-    function validTheme() {
-      let d = request.resource.data;
-      return d.keys().hasAll(['template', 'updatedAt', 'updatedBy'])
-        && d.keys().hasOnly(['template', 'colors', 'updatedAt', 'updatedBy'])
-        && d.template in ['ronce-melati', 'sakura-biru', 'malam-emas']
-        && d.updatedAt == request.time
-        && d.updatedBy == request.auth.token.email
-        && (!('colors' in d)
-            || (d.colors is map
-                && d.colors.keys().hasOnly(['utama', 'aksen', 'latar'])
-                && (!('utama' in d.colors) || isHex(d.colors.utama))
-                && (!('aksen' in d.colors) || isHex(d.colors.aksen))
-                && (!('latar' in d.colors) || isHex(d.colors.latar))));
+    // Tema per undangan (ADR-009 K6). Daftar template harus sama dengan THEMES di themes.js
+    // (dijaga tests/themes.test.mjs).
+    function validThemeMap(t) {
+      return t is map
+        && t.keys().hasAll(['template'])
+        && t.keys().hasOnly(['template', 'colors'])
+        && t.template in ['ronce-melati', 'sakura-biru', 'malam-emas']
+        && (!('colors' in t)
+            || (t.colors is map
+                && t.colors.keys().hasOnly(['utama', 'aksen', 'latar'])
+                && (!('utama' in t.colors) || isHex(t.colors.utama))
+                && (!('aksen' in t.colors) || isHex(t.colors.aksen))
+                && (!('latar' in t.colors) || isHex(t.colors.latar))));
     }
 
-    function isText(v, min, max) {
-      return v is string && v.size() >= min && v.size() <= max;
+    // Isi undangan: bentuk sama dengan objek `wedding` di config.js.
+    function validData(w) {
+      return w is map
+        && w.keys().hasAll(['bride', 'groom', 'events'])
+        && w.keys().hasOnly(['bride', 'groom', 'order', 'opening', 'events', 'timezoneLabel', 'maxPax',
+                             'gifts', 'giftAddress', 'closing', 'closingGreeting', 'waTemplate'])
+        && w.bride is map && isText(w.bride.nick, 1, 30)
+        && w.groom is map && isText(w.groom.nick, 1, 30)
+        && w.events is list && w.events.size() >= 1 && w.events.size() <= 6
+        && (!('gifts' in w) || (w.gifts is list && w.gifts.size() <= 5))
+        && (!('maxPax' in w) || (w.maxPax is int && w.maxPax >= 1 && w.maxPax <= 10))
+        && (!('waTemplate' in w) || isText(w.waTemplate, 0, 1500));
     }
 
-    function validRsvp() {
+    function validSlug(slug) {
+      return slug.matches('^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$');
+    }
+
+    function validRsvp(rsvpId) {
       let d = request.resource.data;
       return d.keys().hasAll(['name', 'attendance', 'pax', 'createdAt'])
         && d.keys().hasOnly(['name', 'attendance', 'pax', 'guestId', 'note', 'createdAt'])
@@ -58,40 +91,101 @@ service cloud.firestore {
             || (d.attendance == 'tidak' && d.pax == 0))
         && (!('guestId' in d) || isText(d.guestId, 1, 40))
         && (!('note' in d) || isText(d.note, 0, 300))
+        && d.createdAt == request.time
+        && (!('guestId' in d) || rsvpId == 'g_' + d.guestId);
+    }
+
+    function validWish() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'message', 'createdAt'])
+        && isText(d.name, 1, 60)
+        && isText(d.message, 1, 500)
         && d.createdAt == request.time;
     }
 
-    // RSVP. Tamu dari link personal disimpan dengan id "g_<idTamu>"
-    // sehingga bisa mengubah jawabannya; tamu umum memakai id acak.
-    match /rsvp/{rsvpId} {
-      allow create: if validRsvp()
-        && (!('guestId' in request.resource.data)
-            || rsvpId == 'g_' + request.resource.data.guestId);
-      allow update: if validRsvp()
-        && rsvpId == 'g_' + request.resource.data.guestId;
-      allow read, delete: if isAdmin();
+    // ---------- Undangan ----------
+    match /invitations/{slug} {
+      // Tamu membaca undangan aktif; pemilik & superadmin membaca apa pun statusnya.
+      allow get: if resource.data.status == 'active'
+        || isSuperAdmin()
+        || (request.auth != null && resource.data.ownerUid == request.auth.uid);
+      // Daftar semua undangan hanya untuk konsol superadmin.
+      allow list: if isSuperAdmin();
+
+      // Pendaftaran mandiri (ADR-009 K3): status pending, satu akun satu undangan.
+      allow create: if signedInVerified()
+        && validSlug(slug)
+        && request.resource.data.keys().hasOnly(['ownerUid', 'ownerEmail', 'status', 'data', 'theme', 'createdAt', 'updatedAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerEmail == request.auth.token.email
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && validData(request.resource.data.data)
+        && validThemeMap(request.resource.data.theme)
+        && !exists(/databases/$(database)/documents/owners/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/owners/$(request.auth.uid)).data.slug == slug;
+
+      // Superadmin membuat undangan langsung (impor/migrasi), status apa pun.
+      allow create: if isSuperAdmin()
+        && validSlug(slug)
+        && request.resource.data.keys().hasOnly(['ownerUid', 'ownerEmail', 'status', 'data', 'theme', 'createdAt', 'updatedAt', 'reviewedBy', 'reviewedAt'])
+        && request.resource.data.status in ['pending', 'active', 'suspended']
+        && validData(request.resource.data.data)
+        && validThemeMap(request.resource.data.theme);
+
+      // Pemilik hanya mengubah isi & tema.
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['data', 'theme', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && validData(request.resource.data.data)
+        && validThemeMap(request.resource.data.theme);
+
+      // Superadmin: setujui / tangguhkan / perbaiki isi, tanpa memindah pemilik diam-diam.
+      allow update: if isSuperAdmin()
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.status in ['pending', 'active', 'suspended']
+        && validData(request.resource.data.data)
+        && validThemeMap(request.resource.data.theme);
+
+      allow delete: if isSuperAdmin();
+
+      match /guests/{guestId} {
+        allow read, write: if canManage(slug);
+      }
+
+      // RSVP: id "g_<idTamu>" untuk link personal (bisa diubah), acak untuk tamu umum.
+      match /rsvp/{rsvpId} {
+        allow create: if isActive(slug) && validRsvp(rsvpId);
+        allow update: if isActive(slug) && validRsvp(rsvpId) && rsvpId.matches('^g_.+');
+        allow read, delete: if canManage(slug);
+        allow create, update: if isSuperAdmin();
+      }
+
+      match /wishes/{wishId} {
+        allow read: if isActive(slug) || canManage(slug);
+        allow create: if isActive(slug) && validWish();
+        allow create: if isSuperAdmin();
+        allow delete: if canManage(slug);
+      }
     }
 
-    // Ucapan & doa: tampil publik di halaman undangan.
-    match /wishes/{wishId} {
-      allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['name', 'message', 'createdAt'])
-        && isText(request.resource.data.name, 1, 60)
-        && isText(request.resource.data.message, 1, 500)
-        && request.resource.data.createdAt == request.time;
-      allow delete: if isAdmin();
+    // Penanda pemilik: dibuat bersama undangan dalam satu batch.
+    match /owners/{uid} {
+      allow get: if (request.auth != null && request.auth.uid == uid) || isSuperAdmin();
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['slug', 'createdAt'])
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/invitations/$(request.resource.data.slug)).data.ownerUid == uid;
+      allow create, delete: if isSuperAdmin();
     }
 
-    // Tema undangan aktif (ADR-008): dibaca semua tamu, hanya superadmin yang menulis.
-    match /settings/theme {
-      allow read: if true;
-      allow create, update: if isSuperAdmin() && validTheme();
-      allow delete: if false;
-    }
-
-    // Daftar tamu undangan: hanya admin.
-    match /guests/{guestId} {
-      allow read, write: if isAdmin();
-    }
+    // ---------- Data lama (sebelum ADR-009): hanya-baca superadmin untuk migrasi ----------
+    match /rsvp/{id} { allow read: if isSuperAdmin(); }
+    match /wishes/{id} { allow read: if isSuperAdmin(); }
+    match /guests/{id} { allow read: if isSuperAdmin(); }
+    match /settings/{id} { allow read: if isSuperAdmin(); }
   }
 }

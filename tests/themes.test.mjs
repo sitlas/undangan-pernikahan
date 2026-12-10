@@ -26,8 +26,8 @@ for (const id of ids) {
 
 test("firestore.rules memuat daftar template yang sama dengan THEMES", () => {
   const rules = readFileSync("firestore.rules", "utf8");
-  const m = rules.match(/d\.template in \[([^\]]*)\]/);
-  assert.ok(m, "validTheme() harus berisi `d.template in [...]`");
+  const m = rules.match(/\.template in \[([^\]]*)\]/);
+  assert.ok(m, "validThemeMap() harus berisi `t.template in [...]`");
   const diRules = m[1].split(",").map(s => s.trim().replace(/^'|'$/g, "")).filter(Boolean);
   assert.deepEqual([...diRules].sort(), [...ids].sort(),
     `Samakan firestore.rules dengan THEMES. Baris yang benar:\n${rulesLine(ids)}`);

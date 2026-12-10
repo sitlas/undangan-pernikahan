@@ -1,8 +1,9 @@
 import { db, auth } from "./firebase.js";
-import { wedding as W, roles } from "./config.js";
+import { wedding as SAMPLE, roles } from "./config.js";
 import { THEMES, DEFAULT_THEME, resolveTheme, applyTheme } from "./themes.js";
+import { buildEditor, starterData } from "./editor.js";
 import {
-  collection, doc, setDoc, updateDoc, deleteDoc, writeBatch,
+  collection, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch,
   onSnapshot, query, orderBy, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import {
@@ -20,7 +21,20 @@ const el = (tag, props = {}, ...children) => {
 const state = { guests: [], rsvp: [], wishes: [] };
 let unsubs = [];
 
-$("#couple-title").textContent = `${W.bride.nick} & ${W.groom.nick}`;
+// Undangan yang sedang dibuka (ADR-009). Superadmin bisa membuka undangan mana pun lewat ?inv=slug.
+let SLUG = null;
+let INV = null;
+let W = SAMPLE;
+let editorRead = null;        // fungsi pembaca formulir Data undangan
+let dataDirty = false;        // ada perubahan yang belum disimpan → jangan timpa dari snapshot
+const params = new URLSearchParams(location.search);
+const invRef = () => doc(db, "invitations", SLUG);
+const col = name => collection(db, "invitations", SLUG, name);
+const ref = (name, id) => doc(db, "invitations", SLUG, name, id);
+const STATUS_TEXT = {
+  pending: "Undangan menunggu persetujuan pengelola platform. Anda sudah bisa mengisi data undangan dan daftar tamu; tamu baru bisa membuka undangan setelah disetujui.",
+  suspended: "Undangan ini sedang dinonaktifkan oleh pengelola platform, jadi tamu tidak bisa membukanya. Hubungi pengelola untuk mengaktifkan kembali."
+};
 
 /* ---------- Toast ---------- */
 let toastTimer;
@@ -57,21 +71,127 @@ $("#google-login").addEventListener("click", async () => {
 });
 $("#logout").addEventListener("click", () => signOut(auth));
 
-onAuthStateChanged(auth, user => {
-  unsubs.forEach(u => u());
-  unsubs = [];
-  $("#login-view").hidden = !!user;
-  $("#app-view").hidden = !user;
-  $("#denied").hidden = true;
-  const sup = !!user && isSuper(user);
-  $("#t-tema").hidden = !sup;
-  $("#t-lab").hidden = !sup;
-  if (!sup && ["#t-tema", "#t-lab"].some(t => $(t).getAttribute("aria-selected") === "true")) $("#t-tamu").click();
-  if (user) listen(user);
-  if (sup) listenTheme();
-});
+$("#create-logout").addEventListener("click", () => signOut(auth));
 
 const isSuper = u => roles.superadmins.includes((u.email || "").toLowerCase());
+
+function showView(name) {
+  for (const v of ["login", "create", "app"]) $(`#${v}-view`).hidden = v !== name;
+}
+
+onAuthStateChanged(auth, async user => {
+  unsubs.forEach(u => u());
+  unsubs = [];
+  SLUG = null; INV = null; editorRead = null; dataDirty = false;
+  if (!user) return showView("login");
+  const sup = isSuper(user);
+  $("#super-link").hidden = !sup;
+  $("#create-super").hidden = !sup;
+  let slug = sup ? params.get("inv") : null;
+  if (!slug) {
+    try {
+      const o = await getDoc(doc(db, "owners", user.uid));
+      slug = o.exists() ? o.data().slug : null;
+    } catch (err) {
+      console.error(err);
+      slug = null;
+    }
+  }
+  if (!slug) {
+    $("#create-email").textContent = user.email;
+    return showView("create");
+  }
+  openInvitation(slug, user);
+});
+
+/* ---------- Buat undangan baru ---------- */
+const slugify = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+let slugTouched = false;
+$("#c-prefix").textContent = `${location.host}/u/`;
+const autoSlug = () => {
+  if (slugTouched) return;
+  const a = $("#c-bride").value.trim(), b = $("#c-groom").value.trim();
+  $("#c-slug").value = slugify([a, b].filter(Boolean).join(" "));
+};
+$("#c-bride").addEventListener("input", autoSlug);
+$("#c-groom").addEventListener("input", autoSlug);
+$("#c-slug").addEventListener("input", () => { slugTouched = true; $("#c-slug").value = $("#c-slug").value.toLowerCase().replace(/[^a-z0-9-]/g, ""); });
+
+$("#create-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const st = $("#create-status");
+  const user = auth.currentUser;
+  const brideNick = $("#c-bride").value.trim(), groomNick = $("#c-groom").value.trim();
+  const slug = $("#c-slug").value.trim();
+  const date = $("#c-date").value, time = $("#c-time").value || "08:00", zone = $("#c-zone").value;
+  if (!brideNick || !groomNick) return setStatus(st, "Isi nama panggilan kedua mempelai.", "err");
+  if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug)) return setStatus(st, "Alamat undangan 3–40 karakter: huruf kecil, angka, tanda -, tidak diawali/diakhiri -.", "err");
+  if (!date) return setStatus(st, "Isi tanggal akad.", "err");
+  const b = e.target.querySelector("button[type=submit]");
+  b.disabled = true;
+  setStatus(st, "Membuat undangan…");
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, "invitations", slug), {
+      ownerUid: user.uid,
+      ownerEmail: user.email,
+      status: "pending",
+      data: starterData(SAMPLE, { brideNick, groomNick, date, time, zone }),
+      theme: { template: DEFAULT_THEME },
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(db, "owners", user.uid), { slug, createdAt: serverTimestamp() });
+    await batch.commit();
+    setStatus(st, "");
+    toast("Undangan dibuat");
+    openInvitation(slug, user);
+    $("#t-data").click();
+  } catch (err) {
+    console.error(err);
+    // Akun ini belum punya undangan (sudah dicek di owners), jadi penolakan hampir pasti karena alamat dipakai.
+    setStatus(st, err.code === "permission-denied"
+      ? `Alamat /u/${slug} sudah dipakai atau tidak bisa digunakan. Coba alamat lain, misalnya tambahkan tahun.`
+      : `Undangan belum bisa dibuat (${err.code || err.message}).`, "err");
+  } finally {
+    b.disabled = false;
+  }
+});
+
+/* ---------- Buka undangan ---------- */
+function openInvitation(slug, user) {
+  SLUG = slug;
+  showView("app");
+  $("#denied").hidden = true;
+  const url = `/u/${slug}`;
+  $("#view-link").href = url;
+  $("#data-preview").href = url;
+  unsubs.push(onSnapshot(invRef(), snap => {
+    if (!snap.exists()) {
+      $("#denied-email").textContent = user.email;
+      $("#denied").hidden = false;
+      return;
+    }
+    INV = snap.data({ serverTimestamps: "estimate" });
+    W = INV.data;
+    $("#couple-title").textContent = `${W.bride.nick} & ${W.groom.nick}`;
+    const notes = [];
+    if (STATUS_TEXT[INV.status]) notes.push(STATUS_TEXT[INV.status]);
+    if (INV.ownerUid !== user.uid) notes.push(`Anda membuka undangan ${INV.ownerEmail} sebagai superadmin. Perubahan langsung tersimpan ke undangan mereka.`);
+    $("#inv-banner").textContent = notes.join(" ");
+    $("#inv-banner").hidden = !notes.length;
+    $("#inv-banner").className = `banner ${INV.status === "suspended" ? "banner-err" : ""}`;
+    if (!dataDirty) renderEditor();
+    themeFromInvitation();
+    render();
+  }, err => {
+    console.error(err);
+    $("#denied-email").textContent = user.email;
+    $("#denied").hidden = false;
+  }));
+  listen(user);
+}
 
 /* ---------- Data real-time ---------- */
 function listen(user) {
@@ -87,9 +207,9 @@ function listen(user) {
     render();
   }, denied);
   unsubs.push(
-    sub("guests", query(collection(db, "guests"), orderBy("createdAt", "desc"))),
-    sub("rsvp", query(collection(db, "rsvp"), orderBy("createdAt", "desc"))),
-    sub("wishes", query(collection(db, "wishes"), orderBy("createdAt", "desc")))
+    sub("guests", query(col("guests"), orderBy("createdAt", "desc"))),
+    sub("rsvp", query(col("rsvp"), orderBy("createdAt", "desc"))),
+    sub("wishes", query(col("wishes"), orderBy("createdAt", "desc")))
   );
 }
 
@@ -100,10 +220,6 @@ $$(".tabs button").forEach(tab => tab.addEventListener("click", () => {
     t.setAttribute("aria-selected", on);
     $(`#${t.getAttribute("aria-controls")}`).hidden = !on;
   });
-  // Lab tema dimuat saat pertama dibuka (iframe undangan cukup berat).
-  if (tab.id === "t-lab" && auth.currentUser && isSuper(auth.currentUser)) {
-    import("./lab-tema.js").then(m => m.initLab({ toast }));
-  }
 }));
 
 /* ---------- Bantuan ---------- */
@@ -112,8 +228,7 @@ const newId = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
   return [...bytes].map(b => abc[b % abc.length]).join("");
 };
-const baseUrl = () => new URL("./", location.href).href;
-const guestLink = g => `${baseUrl()}?to=${encodeURIComponent(g.name)}&g=${g.id}`;
+const guestLink = g => `${location.origin}/u/${SLUG}?to=${encodeURIComponent(g.name)}&g=${g.id}`;
 const normPhone = p => {
   let d = (p || "").replace(/\D/g, "");
   if (d.startsWith("0")) d = "62" + d.slice(1);
@@ -147,8 +262,8 @@ const emptyRow = (cols, text) => el("tr", { className: "empty-row" }, el("td", {
 async function addGuest({ name, phone = "", group = "" }, batch) {
   const id = newId();
   const data = { name: name.slice(0, 60), phone: phone.trim(), group: group.slice(0, 40), createdAt: serverTimestamp() };
-  if (batch) batch.set(doc(db, "guests", id), data);
-  else await setDoc(doc(db, "guests", id), data);
+  if (batch) batch.set(ref("guests", id), data);
+  else await setDoc(ref("guests", id), data);
 }
 
 $("#guest-form").addEventListener("submit", async e => {
@@ -216,7 +331,7 @@ function renderGuests(byGuest) {
       : pill("belum", "Belum menjawab");
     const sent = g.sentAt ? pill("sent", `Dikirim ${when(g.sentAt)}`) : pill("belum", "Belum dikirim");
     const wa = el("a", { className: "btn btn-sm", href: waUrl(g), target: "_blank", rel: "noopener", textContent: "Kirim WA" });
-    wa.addEventListener("click", () => updateDoc(doc(db, "guests", g.id), { sentAt: serverTimestamp() }).catch(console.error));
+    wa.addEventListener("click", () => updateDoc(ref("guests", g.id), { sentAt: serverTimestamp() }).catch(console.error));
     return el("tr", {},
       el("td", { className: "name", textContent: g.name }),
       el("td", { textContent: g.group || "–" }),
@@ -227,7 +342,7 @@ function renderGuests(byGuest) {
         wa,
         btn("Hapus", "link-btn", async () => {
           if (!confirm(`Hapus ${g.name} dari daftar tamu? Link undangannya tetap bisa dibuka, tapi tidak lagi terhubung ke daftar ini.`)) return;
-          await deleteDoc(doc(db, "guests", g.id));
+          await deleteDoc(ref("guests", g.id));
           toast(`${g.name} dihapus`);
         })
       )
@@ -251,7 +366,7 @@ function renderRsvp() {
     el("td", { className: "actions" },
       btn("Hapus", "link-btn", async () => {
         if (!confirm(`Hapus RSVP dari ${r.name}?`)) return;
-        await deleteDoc(doc(db, "rsvp", r.id));
+        await deleteDoc(ref("rsvp", r.id));
         toast("RSVP dihapus");
       })
     )
@@ -270,7 +385,7 @@ function renderWishes() {
         el("time", { textContent: when(w.createdAt) }),
         btn("Hapus", "link-btn", async () => {
           if (!confirm(`Hapus ucapan dari ${w.name}? Ucapan akan hilang dari halaman undangan.`)) return;
-          await deleteDoc(doc(db, "wishes", w.id));
+          await deleteDoc(ref("wishes", w.id));
           toast("Ucapan dihapus");
         })
       )
@@ -312,36 +427,59 @@ $$("[data-export]").forEach(b => b.addEventListener("click", () => {
   ]);
 }));
 
-/* ---------- Tema (superadmin, ADR-008) ---------- */
+/* ---------- Data undangan (ADR-009 K1) ---------- */
+function renderEditor() {
+  editorRead = buildEditor($("#data-form"), W);
+}
+$("#data-form").addEventListener("input", () => { dataDirty = true; });
+$("#data-form").addEventListener("click", e => { if (e.target.closest("button")) dataDirty = true; });
+
+$("#data-save").addEventListener("click", async () => {
+  const st = $("#data-status");
+  if (!INV || !editorRead) return;
+  let data;
+  try { data = editorRead(); }
+  catch (err) { return setStatus(st, err.message, "err"); }
+  const b = $("#data-save");
+  b.disabled = true;
+  setStatus(st, "Menyimpan…");
+  try {
+    await updateDoc(invRef(), { data, updatedAt: serverTimestamp() });
+    dataDirty = false;
+    setStatus(st, "Data undangan tersimpan. Buka undangan untuk melihat hasilnya.", "ok");
+    toast("Data undangan tersimpan");
+  } catch (err) {
+    console.error(err);
+    setStatus(st, err.code === "permission-denied"
+      ? "Data belum tersimpan: ada isian yang tidak valid (mis. lebih dari 6 acara atau 5 rekening)."
+      : `Data belum tersimpan (${err.code || err.message}).`, "err");
+  } finally {
+    b.disabled = false;
+  }
+});
+
+/* ---------- Tema undangan ini (ADR-009 K6) ---------- */
 const COLOR_FIELDS = [["utama", "Warna utama", "primary"], ["aksen", "Aksen", "accent"], ["latar", "Latar", "bg"]];
-let themeDoc = null;          // dokumen settings/theme terakhir dari Firestore
 let sel = null;               // pilihan yang sedang diedit
 let selDirty = false;
 
-function listenTheme() {
-  unsubs.push(onSnapshot(doc(db, "settings", "theme"), snap => {
-    themeDoc = snap.exists() ? snap.data({ serverTimestamps: "estimate" }) : null;
-    if (!selDirty) sel = { template: themeDoc?.template || DEFAULT_THEME, colors: { ...(themeDoc?.colors || {}) } };
-    renderTheme();
-  }, err => {
-    console.error(err);
-    setStatus($("#theme-status"), "Tema aktif belum bisa dimuat. Muat ulang halaman untuk mencoba lagi.", "err");
-  }));
+function themeFromInvitation() {
+  if (!selDirty) sel = { template: INV.theme?.template || DEFAULT_THEME, colors: { ...(INV.theme?.colors || {}) } };
+  renderTheme();
 }
 
 function themeLink() {
-  const u = new URL("./", location.href);
+  const u = new URL(`/u/${SLUG}`, location.href);
   u.searchParams.set("tema", sel.template);
   for (const [k] of COLOR_FIELDS) if (sel.colors[k]) u.searchParams.set(k, sel.colors[k].slice(1));
   return u.href;
 }
 
 function renderTheme() {
-  if (!sel) return;
-  const cur = themeDoc ? THEMES[themeDoc.template] : null;
-  $("#theme-now").textContent = cur
-    ? `Tema aktif: ${cur.name}${themeDoc.colors && Object.keys(themeDoc.colors).length ? " (warna khusus)" : ""} · diubah ${when(themeDoc.updatedAt)} oleh ${themeDoc.updatedBy || "–"}`
-    : `Tema aktif: ${THEMES[DEFAULT_THEME].name} (bawaan, belum pernah diubah)`;
+  if (!sel || !INV) return;
+  const cur = THEMES[INV.theme?.template] || THEMES[DEFAULT_THEME];
+  const custom = INV.theme?.colors && Object.keys(INV.theme.colors).length;
+  $("#theme-now").textContent = `Tema aktif: ${cur.name}${custom ? " (warna khusus)" : ""}`;
 
   $("#theme-list").replaceChildren(...Object.values(THEMES).map(t => {
     const mini = el("div", { className: "theme-mini" },
@@ -374,23 +512,20 @@ function renderTheme() {
 
 $("#theme-save").addEventListener("click", async () => {
   const st = $("#theme-status");
-  const user = auth.currentUser;
-  if (!user || !sel) return;
-  const data = { template: sel.template, updatedAt: serverTimestamp(), updatedBy: user.email };
+  if (!INV || !sel) return;
+  const theme = { template: sel.template };
   const colors = Object.fromEntries(COLOR_FIELDS.map(([k]) => [k, sel.colors[k]]).filter(([, v]) => v));
-  if (Object.keys(colors).length) data.colors = colors;
+  if (Object.keys(colors).length) theme.colors = colors;
   const b = $("#theme-save");
   b.disabled = true;
   setStatus(st, "Menyimpan tema…");
   try {
-    await setDoc(doc(db, "settings", "theme"), data);
+    await updateDoc(invRef(), { theme, updatedAt: serverTimestamp() });
     selDirty = false;
-    setStatus(st, `Tema ${THEMES[sel.template].name} disimpan. Undangan langsung memakai tema ini.`, "ok");
+    setStatus(st, `Tema ${THEMES[sel.template].name} disimpan.`, "ok");
     toast("Tema disimpan");
   } catch (err) {
-    setStatus(st, err.code === "permission-denied"
-      ? "Tema tidak tersimpan: hanya superadmin yang tercantum di firestore.rules yang bisa mengganti tema."
-      : `Tema tidak tersimpan (${err.code || err.message}).`, "err");
+    setStatus(st, `Tema tidak tersimpan (${err.code || err.message}).`, "err");
   } finally {
     b.disabled = false;
   }

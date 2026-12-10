@@ -1,6 +1,6 @@
 # CLAUDE.md — Undangan Pernikahan Digital (Firebase)
 
-Undangan pernikahan digital: halaman tamu (sampul ber-nama tamu, acara, RSVP, ucapan, tanda kasih) + dashboard admin. Server = **Firebase** (Hosting + Firestore + Auth). Sistem kerja meniru **KMxLMS/WMIND**: ADR-first, matriks fitur 6 lapisan, audit sebagai potret status, gerbang pre-push + CI.
+Platform undangan pernikahan digital multi-pasangan (ADR-009): halaman platform `/`, undangan `/u/{slug}`, dashboard pasangan `/admin`, konsol superadmin `/super`. Server = **Firebase** (Hosting + Firestore + Auth). Sistem kerja meniru **KMxLMS/WMIND**: ADR-first, matriks fitur 6 lapisan, audit sebagai potret status, gerbang pre-push + CI.
 
 ## Sumber kebenaran (BACA SEBELUM KERJA)
 
@@ -17,7 +17,7 @@ Presedensi: kode (`firestore.rules`, `firebase.json`, `public/js/config.js`) →
 - **ADR-first.** Perubahan model data, aturan keamanan, auth, atau deploy → tulis ADR dulu (`/create-adr`). Nomor tidak pernah dipakai ulang; `git fetch` sebelum mengklaim nomor.
 - **Aturan Firestore = backend.** Setiap perubahan `firestore.rules` wajib disertai uji di `tests/rules.test.mjs` di commit yang sama.
 - **Matriks jujur.** `uji: done` hanya bila uji otomatis lulus di CI; uji tiruan = `partial`. `prod: done` hanya setelah dicek di https://undangan-pernikahan-9dd88.web.app; sebelumnya tulis "deploy belum terkonfirmasi" di `catatan`.
-- **Data = config.** Nama, tanggal, tempat, rekening, template WA hanya di `public/js/config.js`.
+- **Data undangan di Firestore** (ADR-009). Isi tiap pasangan di `invitations/{slug}.data`, diubah dari dashboard. `config.js` hanya `firebaseConfig`, `roles`, dan contoh isi awal.
 - **Tanpa rahasia.** Tidak ada kunci service account, token, atau kata sandi di repo. Deploy lewat Workload Identity (ADR-005). `apiKey` Firebase web memang publik.
 - **Data produksi.** Jangan menghapus koleksi `rsvp`, `wishes`, `guests` di produksi tanpa ekspor terverifikasi dan persetujuan pemilik.
 - **Uji lokal pakai emulator.** `localhost` otomatis tersambung ke emulator (`public/js/firebase.js`).

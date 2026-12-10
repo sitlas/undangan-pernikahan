@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Konsol superadmin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="super-page">
+
+  <!-- Masuk -->
+  <main class="login" id="login-view" hidden>
+    <div class="card login-card">
+      <p class="eyebrow muted">Konsol superadmin</p>
+      <h1 class="adm-title">Pantau semua undangan</h1>
+      <button class="btn" type="button" id="google-login">Masuk dengan Google</button>
+      <p class="status" id="login-status" role="status"></p>
+    </div>
+  </main>
+
+  <!-- Bukan superadmin -->
+  <main class="login" id="denied-view" hidden>
+    <div class="card login-card">
+      <p class="eyebrow muted">Konsol superadmin</p>
+      <h1 class="adm-title">Halaman ini khusus superadmin</h1>
+      <p>Akun <b id="denied-email"></b> bukan superadmin platform. Untuk mengelola undangan Anda sendiri, buka dashboard.</p>
+      <a class="btn" href="/admin">Ke dashboard undangan</a>
+      <button class="link-btn" type="button" id="denied-logout">Ganti akun</button>
+    </div>
+  </main>
+
+  <div id="app-view" hidden>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow muted">Konsol superadmin</p>
+        <h1 class="adm-title">Semua undangan</h1>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-ghost btn-sm" href="/admin">Undangan saya</a>
+        <button class="btn btn-ghost btn-sm" id="logout" type="button">Keluar</button>
+      </div>
+    </header>
+
+    <section class="stats" aria-label="Ringkasan platform">
+      <div><b id="s-total">0</b><span>undangan</span></div>
+      <div><b id="s-pending">0</b><span>menunggu persetujuan</span></div>
+      <div><b id="s-active">0</b><span>aktif</span></div>
+      <div><b id="s-guests">–</b><span>tamu terdaftar</span></div>
+      <div><b id="s-pax">–</b><span>orang konfirmasi hadir</span></div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" aria-controls="tab-pasangan" id="t-pasangan">Pasangan</button>
+      <button role="tab" aria-selected="false" aria-controls="tab-lab" id="t-lab">Lab tema</button>
+      <button role="tab" aria-selected="false" aria-controls="tab-migrasi" id="t-migrasi">Migrasi</button>
+    </nav>
+
+    <!-- Pasangan -->
+    <section class="panel" id="tab-pasangan" role="tabpanel" aria-labelledby="t-pasangan">
+      <div class="toolbar">
+        <select id="f-status" aria-label="Saring status">
+          <option value="">Semua status</option>
+          <option value="pending">Menunggu persetujuan</option>
+          <option value="active">Aktif</option>
+          <option value="suspended">Dinonaktifkan</option>
+        </select>
+        <input type="search" id="f-search" placeholder="Cari nama, alamat, atau email pemilik" aria-label="Cari undangan">
+        <button class="btn btn-ghost btn-sm" type="button" id="refresh-counts">Muat ulang angka</button>
+      </div>
+      <div class="table-wrap">
+        <table class="super-table">
+          <thead><tr>
+            <th>Pasangan</th><th>Pemilik</th><th>Status</th><th>Acara</th>
+            <th class="num">Tamu</th><th class="num">RSVP hadir</th><th class="num">Orang</th><th class="num">Ucapan</th>
+            <th>Diubah</th><th><span class="sr-only">Aksi</span></th>
+          </tr></thead>
+          <tbody id="inv-rows"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="count-note"></p>
+    </section>
+
+    <!-- Lab tema (superadmin, ADR-008 K7): simulasi saja, tidak menulis ke database -->
+    <section class="panel" id="tab-lab" role="tabpanel" aria-labelledby="t-lab" hidden>
+      <p class="muted lab-intro">Rancang tema baru dan lihat langsung di undangan. Tidak ada yang tersimpan ke database: hasilnya kode yang ditambahkan ke repo, lalu tema muncul di tab Tema setelah deploy.</p>
+      <div class="lab">
+        <div class="lab-side">
+          <form class="card lab-form" id="lab-form" onsubmit="return false"></form>
+          <button class="link-btn" type="button" id="lab-reset">Mulai ulang dari Ronce Melati</button>
+        </div>
+        <div class="lab-stage">
+          <div class="lab-toolbar">
+            <div class="seg" id="lab-view" role="group" aria-label="Bagian undangan"></div>
+            <div class="seg" id="lab-device" role="group" aria-label="Ukuran layar"></div>
+            <a class="btn btn-ghost btn-sm" id="lab-open" href="/u/contoh?lab=1" target="_blank" rel="noopener">Buka di tab baru</a>
+          </div>
+          <div class="lab-screen" id="lab-screen"></div>
+          <div class="card lab-check">
+            <h2>Keterbacaan warna</h2>
+            <p class="hint" id="lab-contrast-sum"></p>
+            <ul class="lab-contrast" id="lab-contrast"></ul>
+            <button class="btn btn-sm" type="button" id="lab-fix" hidden>Perbaiki kontras otomatis</button>
+            <ul class="lab-errors" id="lab-errors" role="alert" hidden></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card lab-code" id="lab-code">
+        <h2>Tambahkan tema ke undangan</h2>
+        <p class="hint" id="lab-warn" hidden>Masih ada warna yang kurang terbaca. Uji <code>npm run test:tema</code> akan menolaknya, jadi perbaiki dulu.</p>
+        <ol class="lab-steps">
+          <li>
+            <p>Tempel kode ini di dalam <code>THEMES</code> pada <code>public/js/themes.js</code>, sebelum kurung tutup <code>};</code>.</p>
+            <pre><code id="lab-code-theme"></code></pre>
+            <button class="btn btn-sm" type="button" id="lab-copy-theme">Salin kode tema</button>
+          </li>
+          <li>
+            <p>Di <code>firestore.rules</code>, fungsi <code>validThemeMap()</code>: ganti baris <code>t.template in [...]</code> dengan baris ini.</p>
+            <pre><code id="lab-code-rules"></code></pre>
+            <button class="btn btn-sm" type="button" id="lab-copy-rules">Salin baris aturan</button>
+          </li>
+          <li>
+            <p>Jalankan uji tema. Uji ini memeriksa struktur, kontras, dan kecocokan dengan aturan.</p>
+            <pre><code id="lab-code-test"></code></pre>
+          </li>
+          <li><p>Tambah baris di matriks, commit <code>feat(tema): tambah tema …, refs ADR-008</code>, push, buka PR. Setelah merge, tema baru bisa dipilih semua pasangan di tab Tema. Panduan lengkap: <code>docs/runbook/TAMBAH-TEMA.md</code>.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Migrasi (ADR-009 K7) -->
+    <section class="panel" id="tab-migrasi" role="tabpanel" aria-labelledby="t-migrasi" hidden>
+      <div class="card migrate-card">
+        <h2>Impor undangan Sekar &amp; Raka</h2>
+        <p>Membuat <code>/u/sekar-raka</code> dari data di <code>config.js</code> dan tema lama, lalu menyalin RSVP, ucapan, dan daftar tamu dari koleksi lama. Data lama tidak dihapus. Undangan langsung aktif dengan Anda sebagai pemilik.</p>
+        <button class="btn" type="button" id="migrate-btn">Impor sekarang</button>
+        <p class="status" id="migrate-status" role="status"></p>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/super.js"></script>
+</body>
+</html>
