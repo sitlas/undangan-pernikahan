@@ -4,17 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Konsol superadmin</title>
+  <title>Konsol superadmin · SaraInvitation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Italiana&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body class="super-page">
 
   <!-- Masuk -->
-  <main class="login" id="login-view" hidden>
+  <main class="login sa-login" id="login-view" hidden>
+    <a class="sa-brand" href="/">Sara<i>Invitation</i></a>
     <div class="card login-card">
       <p class="eyebrow muted">Konsol superadmin</p>
       <h1 class="adm-title">Pantau semua undangan</h1>
@@ -136,8 +137,8 @@
     <!-- Migrasi (ADR-009 K7) -->
     <section class="panel" id="tab-migrasi" role="tabpanel" aria-labelledby="t-migrasi" hidden>
       <div class="card migrate-card">
-        <h2>Impor undangan Sekar &amp; Raka</h2>
-        <p>Membuat <code>/u/sekar-raka</code> dari data di <code>config.js</code> dan tema lama, lalu menyalin RSVP, ucapan, dan daftar tamu dari koleksi lama. Data lama tidak dihapus. Undangan langsung aktif dengan Anda sebagai pemilik.</p>
+        <h2>Buat undangan contoh Sekar &amp; Raka</h2>
+        <p>Membuat <code>/u/sekar-raka</code> dari data di <code>config.js</code> dan tema lama, lalu menyalin RSVP, ucapan, dan daftar tamu dari koleksi lama. Data lama tidak dihapus. Undangan langsung aktif sebagai <b>contoh tanpa pemilik</b> (ADR-010): tampil di tombol "Lihat contoh" halaman utama dan dikelola semua superadmin lewat Detail.</p>
         <button class="btn" type="button" id="migrate-btn">Impor sekarang</button>
         <p class="status" id="migrate-status" role="status"></p>
       </div>

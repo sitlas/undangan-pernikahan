@@ -3,69 +3,125 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Undangan pernikahan digital</title>
-  <meta name="description" content="Buat undangan pernikahan digital dengan link tamu personal, konfirmasi kehadiran, ucapan, dan pilihan tema.">
-  <meta name="theme-color" content="#1d3a2c">
+  <title>SaraInvitation — undangan pernikahan digital</title>
+  <meta name="description" content="SaraInvitation: undangan pernikahan digital dengan link pribadi untuk setiap tamu, RSVP, ucapan, dan pilihan tema.">
+  <meta name="theme-color" content="#b9cddb">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/platform.css">
   <script>
     // Link lama sebelum ADR-009 (/?to=&g=) adalah milik undangan Sekar & Raka.
     if (/[?&](to|g)=/.test(location.search)) location.replace("/u/sekar-raka" + location.search);
   </script>
 </head>
-<body>
-  <header class="pf-hero">
-    <div class="ronce" aria-hidden="true" data-ronce></div>
-    <div class="pf-hero-body">
-      <p class="eyebrow">Undangan pernikahan digital</p>
-      <h1>Satu link untuk setiap tamu, semua jawaban di satu tempat.</h1>
-      <p class="pf-lead">Isi data pernikahan, pilih tema, lalu kirim link personal lewat WhatsApp. Konfirmasi kehadiran dan ucapan masuk langsung ke dashboard Anda.</p>
-      <div class="pf-cta">
-        <a class="btn btn-kunyit" href="/admin">Buat undangan</a>
-        <a class="btn pf-ghost" href="/admin">Masuk</a>
+<body class="pf">
+  <header class="pf-hero silk">
+    <nav class="pf-nav wrap" aria-label="Utama">
+      <a class="pf-brand" href="/">Sara<i>Invitation</i></a>
+      <div class="pf-links">
+        <a href="#fitur">Fitur</a>
+        <a href="#cara">Cara kerja</a>
+        <a href="#tema">Tema</a>
+        <a class="pf-pill" href="/admin">Masuk</a>
       </div>
-    </div>
+    </nav>
+
+    <section class="pf-top wrap">
+      <div class="pf-glass pf-intro">
+        <p class="pf-eyebrow">Undangan pernikahan digital</p>
+        <h1>Satu link untuk setiap tamu, semua jawaban di satu tempat.</h1>
+        <p class="pf-lead">Buat undangan, kirim link pribadi berisi nama tiap tamu, lalu pantau RSVP dan ucapan dari satu dasbor.</p>
+        <div class="pf-cta">
+          <a class="pf-btn" href="/admin">Buat undangan</a>
+          <a class="pf-btn pf-btn-light" href="/u/sekar-raka">Lihat contoh</a>
+        </div>
+        <p class="pf-note">Masuk dengan akun Google. Undangan tayang setelah ditinjau tim SaraInvitation.</p>
+      </div>
+
+      <div class="pf-phone" aria-hidden="true">
+        <div class="pf-screen silk">
+          <div class="pf-glass pf-cover">
+            <p class="pf-eyebrow">Undangan pernikahan</p>
+            <p class="pf-names">Sekar<span>&amp;</span>Raka</p>
+            <div class="pf-guest">
+              <small>Kepada Yth.</small>
+              <b>Bapak Hendra &amp; Keluarga</b>
+            </div>
+            <span class="pf-btn pf-btn-sm">Buka undangan</span>
+          </div>
+          <p class="pf-url">/u/sekar-raka?to=Bapak+Hendra</p>
+        </div>
+      </div>
+    </section>
   </header>
 
-  <main class="pf-main">
-    <section class="pf-features" aria-label="Fitur">
-      <article>
-        <h2>Link tamu personal</h2>
-        <p>Nama tamu tampil di sampul. Kirim lewat WhatsApp dengan satu klik dan pantau siapa yang sudah dikirimi.</p>
-      </article>
-      <article>
-        <h2>RSVP & ucapan langsung</h2>
-        <p>Tamu mengonfirmasi kehadiran dan jumlah orang. Rekap dan ucapan muncul seketika, bisa diunduh sebagai CSV.</p>
-      </article>
-      <article>
-        <h2>Tema yang bisa diganti</h2>
-        <p>Ronce Melati, Sakura Biru, atau Malam Emas, dengan warna yang bisa disesuaikan. Ganti kapan saja tanpa mengubah link.</p>
-      </article>
+  <main>
+    <section id="fitur" class="wrap pf-sec">
+      <p class="pf-eyebrow">Yang Anda dapat</p>
+      <h2>Dari undangan sampai daftar hadir, tanpa spreadsheet.</h2>
+      <div class="pf-grid">
+        <article class="pf-card">
+          <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+          <h3>Link pribadi per tamu</h3>
+          <p>Setiap tamu membuka undangan dengan namanya sendiri di sampul. Alamatnya rapi: /u/nama-pasangan.</p>
+        </article>
+        <article class="pf-card">
+          <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>
+          <h3>RSVP &amp; ucapan langsung masuk</h3>
+          <p>Konfirmasi hadir, jumlah orang, dan ucapan tamu tercatat otomatis di dasbor Anda.</p>
+        </article>
+        <article class="pf-card">
+          <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="15.5" cy="8" r="1"/></svg>
+          <h3>Tema bisa diganti kapan saja</h3>
+          <p>Pilih tema, warna, dan huruf. Perubahan langsung terlihat di semua link tamu.</p>
+        </article>
+      </div>
     </section>
 
-    <section class="pf-steps" aria-label="Cara membuat">
-      <h2>Cara membuat</h2>
-      <ol>
-        <li><b>Masuk dengan Google</b> dan isi nama panggilan mempelai serta tanggal akad.</li>
-        <li><b>Lengkapi data</b>: acara, lokasi, rekening amplop digital, dan pesan WhatsApp.</li>
-        <li><b>Tunggu persetujuan</b> pengelola platform. Sementara itu Anda sudah bisa menyusun daftar tamu.</li>
-        <li><b>Kirim link</b> ke setiap tamu dan pantau RSVP dari dashboard.</li>
+    <section id="cara" class="wrap pf-sec">
+      <h2>Empat langkah sampai tersebar</h2>
+      <ol class="pf-steps">
+        <li><span>01</span><h3>Masuk dengan Google</h3><p>Satu akun Google untuk satu undangan.</p></li>
+        <li><span>02</span><h3>Isi data &amp; pilih alamat</h3><p>Nama mempelai, acara, lokasi, dan alamat /u/nama-pasangan.</p></li>
+        <li><span>03</span><h3>Ditinjau tim kami</h3><p>Undangan tayang setelah disetujui pengelola SaraInvitation.</p></li>
+        <li><span>04</span><h3>Bagikan ke tamu</h3><p>Salin link per tamu dari daftar tamu, kirim lewat WhatsApp.</p></li>
       </ol>
-      <p class="muted"><a href="/u/sekar-raka">Lihat contoh undangan</a></p>
+    </section>
+
+    <section id="tema" class="pf-band">
+      <div class="wrap pf-sec">
+        <h2>Tiga tema siap pakai</h2>
+        <p class="pf-sub">Tema baru ditambahkan lewat Lab tema oleh tim pengelola.</p>
+        <div class="pf-grid">
+          <figure class="pf-theme">
+            <div style="--bg:#2a5340;--fg:#fafbf6;--amp:#e3b54a">Sekar <span>&amp;</span> Raka</div>
+            <figcaption><b>Ronce Melati</b><span>Hijau daun, putih melati, aksen kunyit.</span></figcaption>
+          </figure>
+          <figure class="pf-theme">
+            <div style="--bg:#1e3a8a;--fg:#ffffff;--amp:#ffd3e5">Sekar <span>&amp;</span> Raka</div>
+            <figcaption><b>Sakura Biru</b><span>Biru tua, putih bersih, kelopak sakura.</span></figcaption>
+          </figure>
+          <figure class="pf-theme">
+            <div style="--bg:#4a1426;--fg:#fbf3e6;--amp:#d4a946">Sekar <span>&amp;</span> Raka</div>
+            <figcaption><b>Malam Emas</b><span>Marun gelap, mutiara, aksen emas.</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap pf-sec pf-end">
+      <h2>Siap menyebar kabar bahagia?</h2>
+      <p class="pf-sub">Mulai dengan akun Google Anda.</p>
+      <a class="pf-btn" href="/admin">Buat undangan</a>
     </section>
   </main>
 
-  <script type="module">
-    import { drawRonce } from "/js/ronce.js";
-    import { THEMES, DEFAULT_THEME } from "/js/themes.js";
-    const box = document.querySelector("[data-ronce]");
-    const draw = () => drawRonce(box, THEMES[DEFAULT_THEME].ornament);
-    draw();
-    let w = innerWidth;
-    addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; draw(); } });
-  </script>
+  <footer class="pf-foot">
+    <div class="wrap">
+      <span><b class="pf-brand-sm">SaraInvitation</b> · Undangan pernikahan digital</span>
+      <a href="/super">Masuk pengelola</a>
+    </div>
+  </footer>
 </body>
 </html>

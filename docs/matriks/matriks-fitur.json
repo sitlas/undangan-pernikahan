@@ -1,10 +1,10 @@
 {
  "meta": {
-  "gitRev": "22e72b7e",
-  "lastSyncAt": "2026-12-10T05:12:31Z",
+  "gitRev": "0b89a39f",
+  "lastSyncAt": "2026-12-10T07:25:48Z",
   "repo": "undangan-pernikahan",
-  "gitSubject": "Merge pull request #2 from sitlas/iter-1",
-  "sumber": "docs/matriks/matriks-fitur.json + ADR-001…ADR-009",
+  "gitSubject": "Merge pull request #3 from sitlas/iter-2",
+  "sumber": "docs/matriks/matriks-fitur.json + ADR-001…ADR-010",
   "jadwal": {
    "keterangan": "Belum aktif: sinkron terjadwal dinyalakan setelah repo GitHub tersambung (fitur 4.8)",
    "utcOffsetJam": 7,
@@ -803,10 +803,10 @@
    "tahap": "Sebagian",
    "rilis": "Belum",
    "fitur": "Halaman platform",
-   "kriteria": "Halaman / menjelaskan layanan, tombol Buat undangan/Masuk, contoh undangan; link lama /?to=&g= dialihkan ke /u/sekar-raka",
-   "batas": "Tanpa data pribadi; tema bawaan Ronce Melati",
+   "kriteria": "Halaman / bermerek SaraInvitation (tema Sutra Biru): pembuka, fitur, langkah, tiga tema, tombol Buat undangan/Masuk/Lihat contoh; link lama /?to=&g= dialihkan ke /u/sekar-raka",
+   "batas": "Tanpa data pribadi; email pengelola tidak ditampilkan (ADR-010 K1–K3)",
    "rute": "/",
-   "ref": "ADR-009",
+   "ref": "ADR-009 · ADR-010",
    "angka": "",
    "status": {
     "desain": "done",
@@ -817,8 +817,8 @@
     "prod": "todo"
    },
    "pic": "",
-   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (belum dijalankan; emulator hanya di CI). UI diuji di Playwright dengan Firebase tiruan. Belum di-deploy.",
-   "updatedAt": "2026-12-10T09:00:00Z"
+   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (dijalankan di CI). UI diuji di Playwright dengan Firebase tiruan. Deploy belum terkonfirmasi.",
+   "updatedAt": "2026-12-10T13:30:00Z"
   },
   {
    "id": "6.2",
@@ -904,9 +904,9 @@
    "rilis": "Belum",
    "fitur": "Konsol superadmin",
    "kriteria": "Daftar semua undangan: status, pemilik, tanggal acara, jumlah tamu, RSVP hadir/total, orang hadir, ucapan; saring & cari; buka detail /admin?inv=",
-   "batas": "Hanya superadmin terverifikasi (list ditolak untuk akun lain); angka via agregasi count/sum",
+   "batas": "Hanya superadmin terverifikasi (list ditolak untuk akun lain); angka via agregasi count/sum; superadmin: sitlaswb & dataserver.bgr (ADR-010 K3), tanpa undangan sendiri dialihkan dari /admin ke /super",
    "rute": "/super",
-   "ref": "ADR-009",
+   "ref": "ADR-009 · ADR-010",
    "angka": "",
    "status": {
     "desain": "done",
@@ -917,8 +917,8 @@
     "prod": "todo"
    },
    "pic": "",
-   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (belum dijalankan; emulator hanya di CI). UI diuji di Playwright dengan Firebase tiruan. Belum di-deploy.",
-   "updatedAt": "2026-12-10T09:00:00Z"
+   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (dijalankan di CI). UI diuji di Playwright dengan Firebase tiruan. Deploy belum terkonfirmasi.",
+   "updatedAt": "2026-12-10T13:30:00Z"
   },
   {
    "id": "6.6",
@@ -952,11 +952,11 @@
    "order": 6,
    "tahap": "Sebagian",
    "rilis": "Belum",
-   "fitur": "Migrasi Sekar & Raka",
-   "kriteria": "Tombol impor membuat /u/sekar-raka dari config.js + tema lama, menyalin rsvp/wishes/guests lama",
-   "batas": "Data lama tidak dihapus; koleksi akar jadi hanya-baca superadmin (ADR-009 K7)",
+   "fitur": "Undangan contoh Sekar & Raka",
+   "kriteria": "Tombol impor membuat /u/sekar-raka sebagai undangan contoh (demo, tanpa pemilik) dari config.js + tema lama, menyalin rsvp/wishes/guests lama",
+   "batas": "Data lama tidak dihapus; undangan contoh tidak bisa diklaim lewat owners/{uid}; dikelola semua superadmin (ADR-010 K5–K6)",
    "rute": "/super#migrasi",
-   "ref": "ADR-009",
+   "ref": "ADR-009 · ADR-010",
    "angka": "",
    "status": {
     "desain": "done",
@@ -967,8 +967,33 @@
     "prod": "todo"
    },
    "pic": "",
-   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (belum dijalankan; emulator hanya di CI). UI diuji di Playwright dengan Firebase tiruan. Belum di-deploy. Perlu dijalankan sekali oleh superadmin setelah deploy.",
-   "updatedAt": "2026-12-10T09:00:00Z"
+   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (dijalankan di CI). UI diuji di Playwright dengan Firebase tiruan. Deploy belum terkonfirmasi. Perlu dijalankan sekali oleh superadmin setelah deploy.",
+   "updatedAt": "2026-12-10T13:30:00Z"
+  },
+  {
+   "id": "6.8",
+   "modul": "Platform multi-pasangan",
+   "modulOrder": 5,
+   "order": 7,
+   "tahap": "Sebagian",
+   "rilis": "Belum",
+   "fitur": "Layar masuk SaraInvitation",
+   "kriteria": "Layar masuk /admin dan /super bermerek, latar sutra biru, satu tombol Google, penjelasan arah setelah masuk (pasangan → dasbor, pengelola → konsol)",
+   "batas": "Login hanya Google (ADR-003); superadmin ditentukan aturan, bukan tampilan",
+   "rute": "/admin · /super",
+   "ref": "ADR-010",
+   "angka": "",
+   "status": {
+    "desain": "done",
+    "api": "na",
+    "fe": "done",
+    "be": "na",
+    "uji": "partial",
+    "prod": "todo"
+   },
+   "pic": "",
+   "catatan": "UI diuji di Playwright dengan Firebase tiruan. Deploy belum terkonfirmasi.",
+   "updatedAt": "2026-12-10T13:30:00Z"
   }
  ],
  "keputusan": [

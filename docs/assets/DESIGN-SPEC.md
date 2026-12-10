@@ -41,3 +41,19 @@ Sampul · Ronce melati (SVG dari kode) · Kartu acara · Hitung mundur · Formul
 - Target sentuh ≥ 44 px, input 16 px, fokus terlihat (kunyit).
 - `prefers-reduced-motion`: ronce diam, tanpa reveal.
 - Teks isi hanya dari `config.js` (ADR-007 K4).
+
+## Halaman platform SaraInvitation (ADR-010)
+
+Berlaku untuk `/` dan layar masuk `/admin`, `/super`; tidak untuk halaman undangan pasangan.
+
+| Token | Nilai |
+|---|---|
+| Latar | `#f4f7fa`, pita `#e3ebf1` |
+| Tinta / isi / redup | `#1c2b38` / `#3f5263` / `#556777` |
+| Aksen | `#3d6a8c` |
+| Tombol utama | `#233a4d`, teks putih |
+| Garis | `#cfdae3` |
+| Huruf | Cormorant Garamond (judul, merek), Manrope (isi) |
+| Gambar | `public/img/sutra-biru.webp` sebagai latar pembuka & layar masuk |
+
+Teks di atas gambar selalu di panel kaca `rgba(244,247,250,.8)` + blur. Mockup acuan: canvas "SaraInvitation — halaman pembuka" (artboard Beranda desktop, Masuk, Beranda ponsel).

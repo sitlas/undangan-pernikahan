@@ -16,7 +16,7 @@ export const firebaseConfig = {
 // Superadmin platform (ADR-009 K4). Hanya untuk tampilan (konsol /super, tombol di dashboard);
 // pengaman sebenarnya adalah isSuperAdmin() di firestore.rules. Samakan daftar ini dengan aturan itu.
 export const roles = {
-  superadmins: ["sitlaswb@gmail.com"]
+  superadmins: ["sitlaswb@gmail.com", "dataserver.bgr@gmail.com"]
 };
 
 // 2) Contoh isi undangan. Sejak ADR-009 isi undangan setiap pasangan disimpan di Firestore

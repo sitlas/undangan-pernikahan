@@ -3,7 +3,7 @@ import { db, auth } from "./firebase.js";
 import { wedding as SAMPLE, roles } from "./config.js";
 import { DEFAULT_THEME } from "./themes.js";
 import {
-  collection, doc, getDoc, getDocs, updateDoc, writeBatch, onSnapshot, query, orderBy, where,
+  collection, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, onSnapshot, query, orderBy, where,
   serverTimestamp, getCountFromServer, getAggregateFromServer, count, sum
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import {
@@ -170,7 +170,7 @@ function render() {
     return el("tr", {},
       el("td", { className: "name" }, el("b", { textContent: names(i) }), el("br"),
         el("a", { href: `/u/${i.slug}`, target: "_blank", rel: "noopener", className: "slug", textContent: `/u/${i.slug}` })),
-      el("td", { className: "owner", textContent: i.ownerEmail || "–" }),
+      el("td", { className: "owner", textContent: i.demo ? "Contoh (tanpa pemilik)" : (i.ownerEmail || "–") }),
       el("td", {}, el("span", { className: `pill ${cls}`, textContent: label })),
       el("td", { textContent: dateOf(i) }),
       num("guests"),
@@ -197,7 +197,7 @@ $$(".tabs button").forEach(tab => tab.addEventListener("click", () => {
   if (tab.id === "t-lab") import("./lab-tema.js").then(m => m.initLab({ toast }));
 }));
 
-/* ---------- Migrasi Sekar & Raka (ADR-009 K7) ---------- */
+/* ---------- Migrasi Sekar & Raka jadi undangan contoh (ADR-009 K7, ADR-010) ---------- */
 const LEGACY = "sekar-raka";
 function checkMigration() {
   const done = invs.some(i => i.slug === LEGACY);
@@ -208,7 +208,7 @@ function checkMigration() {
 $("#migrate-btn").addEventListener("click", async () => {
   const st = $("#migrate-status");
   const user = auth.currentUser;
-  if (!confirm(`Buat /u/${LEGACY} dari data lama dan salin RSVP, ucapan, serta daftar tamu lama ke sana?`)) return;
+  if (!confirm(`Buat undangan contoh /u/${LEGACY} (tanpa pemilik) dan salin RSVP, ucapan, serta daftar tamu lama ke sana?`)) return;
   const b = $("#migrate-btn");
   b.disabled = true;
   try {
@@ -218,22 +218,18 @@ $("#migrate-btn").addEventListener("click", async () => {
       const t = await getDoc(doc(db, "settings", "theme"));
       if (t.exists()) theme = { template: t.data().template, ...(t.data().colors ? { colors: t.data().colors } : {}) };
     } catch { /* tema lama tidak terbaca: pakai bawaan */ }
-    const [rsvp, wishes, guests, owner] = await Promise.all([
-      getDocs(collection(db, "rsvp")), getDocs(collection(db, "wishes")), getDocs(collection(db, "guests")),
-      getDoc(doc(db, "owners", user.uid))
+    const [rsvp, wishes, guests] = await Promise.all([
+      getDocs(collection(db, "rsvp")), getDocs(collection(db, "wishes")), getDocs(collection(db, "guests"))
     ]);
 
-    setStatus(st, "Membuat undangan…");
-    const first = writeBatch(db);
-    first.set(doc(db, "invitations", LEGACY), {
-      ownerUid: user.uid, ownerEmail: user.email, status: "active",
+    setStatus(st, "Membuat undangan contoh…");
+    // Undangan contoh (ADR-010): tanpa pemilik, dikelola superadmin, tidak memakai owners/{uid}.
+    await setDoc(doc(db, "invitations", LEGACY), {
+      demo: true, status: "active",
       data: SAMPLE, theme,
       createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
       reviewedBy: user.email, reviewedAt: serverTimestamp()
     });
-    // Superadmin menjadi pemilik bila belum punya undangan sendiri.
-    if (!owner.exists()) first.set(doc(db, "owners", user.uid), { slug: LEGACY, createdAt: serverTimestamp() });
-    await first.commit();
 
     const copies = [
       ...rsvp.docs.map(d => ["rsvp", d]),
@@ -246,7 +242,7 @@ $("#migrate-btn").addEventListener("click", async () => {
       copies.slice(n, n + 400).forEach(([name, d]) => batch.set(doc(db, "invitations", LEGACY, name, d.id), d.data()));
       await batch.commit();
     }
-    setStatus(st, `Selesai: /u/${LEGACY} aktif, ${rsvp.size} RSVP, ${wishes.size} ucapan, ${guests.size} tamu disalin.`, "ok");
+    setStatus(st, `Selesai: undangan contoh /u/${LEGACY} aktif, ${rsvp.size} RSVP, ${wishes.size} ucapan, ${guests.size} tamu disalin.`, "ok");
     toast("Migrasi selesai");
   } catch (err) {
     console.error(err);

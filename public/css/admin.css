@@ -189,3 +189,15 @@ td.actions .btn { margin-left: 6px; }
 .ed-section > .btn { justify-self: start; }
 #tab-pasangan .toolbar input[type="search"] { flex: 1 1 260px; min-width: 0; }
 .super-table .owner, .super-table td:nth-child(4), .super-table td:nth-child(9) { white-space: nowrap; }
+
+/* Halaman masuk bermerek SaraInvitation, tema Sutra Biru (ADR-010). */
+.sa-login { background: #b9cddb url("/img/sutra-biru.webp") center / cover no-repeat; align-content: center; gap: 20px; }
+.sa-login .card { background: rgba(244, 247, 250, .88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); width: min(440px, 100%); }
+.sa-login .adm-title { color: #1c2b38; }
+.sa-login .btn { background: #233a4d; }
+.sa-login .btn:hover { background: #1c2b38; }
+.sa-brand { font: 600 34px/1 "Cormorant Garamond", serif; color: #1c2b38; text-decoration: none; background: rgba(244, 247, 250, .7); padding: 6px 16px; border-radius: 14px; }
+.sa-brand i { color: #3d6a8c; }
+.sa-after { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; font-size: 14px; color: #556777; }
+.sa-after li { background: #fff; border: 1px solid #cfdae3; border-radius: 14px; padding: 12px 14px; }
+.sa-after b { display: block; color: #1c2b38; font-size: 15px; }

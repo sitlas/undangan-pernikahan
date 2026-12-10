@@ -1,6 +1,6 @@
 # CLAUDE.md — Undangan Pernikahan Digital (Firebase)
 
-Platform undangan pernikahan digital multi-pasangan (ADR-009): halaman platform `/`, undangan `/u/{slug}`, dashboard pasangan `/admin`, konsol superadmin `/super`. Server = **Firebase** (Hosting + Firestore + Auth). Sistem kerja meniru **KMxLMS/WMIND**: ADR-first, matriks fitur 6 lapisan, audit sebagai potret status, gerbang pre-push + CI.
+**SaraInvitation** — platform undangan pernikahan digital multi-pasangan (ADR-009, ADR-010): halaman platform `/`, undangan `/u/{slug}`, dashboard pasangan `/admin`, konsol superadmin `/super`. Server = **Firebase** (Hosting + Firestore + Auth). Sistem kerja meniru **KMxLMS/WMIND**: ADR-first, matriks fitur 6 lapisan, audit sebagai potret status, gerbang pre-push + CI.
 
 ## Sumber kebenaran (BACA SEBELUM KERJA)
 

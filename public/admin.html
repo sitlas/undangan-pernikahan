@@ -4,23 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Admin undangan</title>
+  <title>Dasbor undangan · SaraInvitation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Italiana&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
 
   <!-- Masuk -->
-  <main class="login" id="login-view" hidden>
+  <main class="login sa-login" id="login-view" hidden>
+    <a class="sa-brand" href="/">Sara<i>Invitation</i></a>
     <div class="card login-card">
-      <p class="eyebrow muted">Dashboard undangan</p>
-      <h1 class="adm-title">Kelola undangan Anda</h1>
+      <h1 class="adm-title">Masuk ke SaraInvitation</h1>
+      <p class="muted">Pakai akun Google yang sama untuk membuat atau mengelola undangan.</p>
       <button class="btn" type="button" id="google-login">Masuk dengan Google</button>
-      <p class="hint">Belum punya undangan? Masuk dulu, lalu buat undangan baru dalam satu menit.</p>
       <p class="status" id="login-status" role="status"></p>
+      <ul class="sa-after" aria-label="Setelah masuk">
+        <li><b>Pasangan → Dasbor undangan</b>Data acara, daftar tamu, RSVP, ucapan, dan tema. Akun baru diarahkan ke formulir pendaftaran.</li>
+        <li><b>Pengelola → Konsol superadmin</b>Hanya untuk akun pengelola terdaftar: setujui undangan baru, pantau semua pasangan, Lab tema.</li>
+      </ul>
     </div>
   </main>
 

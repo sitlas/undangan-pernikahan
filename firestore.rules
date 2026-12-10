@@ -14,7 +14,8 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.token.email_verified == true
         && request.auth.token.email in [
-          'sitlaswb@gmail.com'
+          'sitlaswb@gmail.com',
+          'dataserver.bgr@gmail.com'
         ];
     }
 
@@ -26,8 +27,9 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/invitations/$(slug)).data;
     }
 
+    // Undangan contoh (ADR-010) tidak punya ownerUid; .get() supaya tidak error.
     function isOwner(slug) {
-      return request.auth != null && invitation(slug).ownerUid == request.auth.uid;
+      return request.auth != null && invitation(slug).get('ownerUid', null) == request.auth.uid;
     }
 
     function canManage(slug) {
@@ -108,7 +110,7 @@ service cloud.firestore {
       // Tamu membaca undangan aktif; pemilik & superadmin membaca apa pun statusnya.
       allow get: if resource.data.status == 'active'
         || isSuperAdmin()
-        || (request.auth != null && resource.data.ownerUid == request.auth.uid);
+        || (request.auth != null && resource.data.get('ownerUid', null) == request.auth.uid);
       // Daftar semua undangan hanya untuk konsol superadmin.
       allow list: if isSuperAdmin();
 
@@ -127,16 +129,19 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/owners/$(request.auth.uid)).data.slug == slug;
 
       // Superadmin membuat undangan langsung (impor/migrasi), status apa pun.
+      // Undangan contoh (ADR-010): demo == true dan tanpa pemilik.
       allow create: if isSuperAdmin()
         && validSlug(slug)
-        && request.resource.data.keys().hasOnly(['ownerUid', 'ownerEmail', 'status', 'data', 'theme', 'createdAt', 'updatedAt', 'reviewedBy', 'reviewedAt'])
+        && request.resource.data.keys().hasOnly(['ownerUid', 'ownerEmail', 'status', 'data', 'theme', 'createdAt', 'updatedAt', 'reviewedBy', 'reviewedAt', 'demo'])
+        && (!('demo' in request.resource.data)
+            || (request.resource.data.demo == true && !('ownerUid' in request.resource.data)))
         && request.resource.data.status in ['pending', 'active', 'suspended']
         && validData(request.resource.data.data)
         && validThemeMap(request.resource.data.theme);
 
       // Pemilik hanya mengubah isi & tema.
       allow update: if request.auth != null
-        && resource.data.ownerUid == request.auth.uid
+        && resource.data.get('ownerUid', null) == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['data', 'theme', 'updatedAt'])
         && request.resource.data.updatedAt == request.time
         && validData(request.resource.data.data)
@@ -144,7 +149,8 @@ service cloud.firestore {
 
       // Superadmin: setujui / tangguhkan / perbaiki isi, tanpa memindah pemilik diam-diam.
       allow update: if isSuperAdmin()
-        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.get('ownerUid', null) == resource.data.get('ownerUid', null)
+        && request.resource.data.get('demo', false) == resource.data.get('demo', false)
         && request.resource.data.status in ['pending', 'active', 'suspended']
         && validData(request.resource.data.data)
         && validThemeMap(request.resource.data.theme);

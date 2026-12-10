@@ -1,6 +1,6 @@
 # Index ADR — Undangan Pernikahan
 
-**9 berkas ADR · 9 nomor** · terakhir diperbarui **2026-12-10** · **Nomor bebas berikutnya ADR-010** (jalankan `git fetch` sebelum mengklaim nomor).
+**10 berkas ADR · 10 nomor** · terakhir diperbarui **2026-12-10** · **Nomor bebas berikutnya ADR-011** (jalankan `git fetch` sebelum mengklaim nomor).
 
 Setiap keputusan yang mengubah cara undangan dibangun, disimpan, diamankan, atau di-deploy dicatat sebagai ADR bernomor (pola yang sama dengan repo KMxLMS).
 
@@ -19,4 +19,5 @@ Setiap keputusan yang mengubah cara undangan dibangun, disimpan, diamankan, atau
 | [ADR-006](ADR-006-sistem-kerja-adr-dan-matriks-fitur.md) | Sistem kerja: ADR + matriks fitur | Diterima |
 | [ADR-007](ADR-007-tampilan-ronce-melati.md) | Tampilan "ronce melati" | Diterima (K2 diubah ADR-008) |
 | [ADR-008](ADR-008-tema-undangan-dan-superadmin.md) | Tema undangan & peran superadmin | Diterima (K1/K3 diubah ADR-009) |
-| [ADR-009](ADR-009-platform-multi-pasangan.md) | Platform multi-pasangan & konsol superadmin | Diterima |
+| [ADR-009](ADR-009-platform-multi-pasangan.md) | Platform multi-pasangan & konsol superadmin | Diterima (K4/K7 diubah ADR-010) |
+| [ADR-010](ADR-010-merek-sarainvitation-superadmin-dan-undangan-contoh.md) | Merek SaraInvitation, dua superadmin, undangan contoh | Diterima |
