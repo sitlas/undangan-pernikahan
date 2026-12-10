@@ -17,7 +17,7 @@ Modul tidak saling impor kecuali lewat `firebase.js`, `config.js`, `themes.js`, 
 ## Model data (ADR-009)
 
 ```
-invitations/{slug}                 ownerUid, ownerEmail, status(pending|active|suspended),
+invitations/{slug}                 ownerUid?, ownerEmail?, demo? (undangan contoh tanpa pemilik, ADR-010), status(pending|active|suspended),
                                    data{bride,groom,order,opening,events[],timezoneLabel,maxPax,gifts[],giftAddress,closing,closingGreeting,waTemplate},
                                    theme{template, colors?{utama,aksen,latar}}, createdAt, updatedAt, reviewedBy?, reviewedAt?
 invitations/{slug}/rsvp/{auto | g_<guestId>}   name, attendance(hadir|tidak), pax, guestId?, note?, createdAt

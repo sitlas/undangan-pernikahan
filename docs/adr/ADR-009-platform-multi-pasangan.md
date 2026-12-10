@@ -1,6 +1,6 @@
 # ADR-009 — Platform multi-pasangan & konsol superadmin
 
-- Status: Diterima (mengganti ADR-002 K1–K3 untuk data baru; mengubah ADR-003, ADR-004 K1, ADR-008 K1/K3)
+- Status: Diterima (mengganti ADR-002 K1–K3 untuk data baru; mengubah ADR-003, ADR-004 K1, ADR-008 K1/K3). K4 dan K7 diubah ADR-010: superadmin bukan pemilik, Sekar & Raka jadi undangan contoh.
 - Tanggal: 10 Desember 2026
 
 ## Konteks

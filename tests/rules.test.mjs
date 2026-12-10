@@ -156,6 +156,43 @@ test("ubah: superadmin bisa membuat undangan langsung (impor)", async () => {
   }));
 });
 
+// ---------- Superadmin kedua & undangan contoh (ADR-010) ----------
+const superKedua = () => env.authenticatedContext("su-b", { email: "dataserver.bgr@gmail.com", email_verified: true }).firestore();
+
+test("superadmin kedua (dataserver.bgr) punya hak yang sama", async () => {
+  await seed("andi-sinta", "pending", "uid-andi");
+  await assertSucceeds(getDocs(collection(superKedua(), "invitations")));
+  await assertSucceeds(updateDoc(doc(superKedua(), "invitations", "andi-sinta"), { status: "active" }));
+  await assertSucceeds(getDocs(collection(superKedua(), "rsvp")));
+  const palsu = env.authenticatedContext("x", { email: "dataserver.bgr@gmail.com", email_verified: false }).firestore();
+  await assertFails(getDocs(collection(palsu, "invitations")));
+  // email tanpa titik adalah akun lain di Firebase Auth: bukan superadmin
+  const tanpaTitik = env.authenticatedContext("y", { email: "dataserverbgr@gmail.com", email_verified: true }).firestore();
+  await assertFails(getDocs(collection(tanpaTitik, "invitations")));
+});
+
+test("undangan contoh: dibuat superadmin tanpa pemilik, tetap bisa dikelola superadmin", async () => {
+  const isi = { status: "active", demo: true, data: data(), theme: theme(),
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+  // demo tidak boleh punya pemilik
+  await assertFails(setDoc(doc(superadmin(), "invitations", "sekar-raka"), { ...isi, ownerUid: "su", ownerEmail: SUPER }));
+  await assertFails(setDoc(doc(andi(), "invitations", "sekar-raka"), isi));
+  await assertSucceeds(setDoc(doc(superadmin(), "invitations", "sekar-raka"), isi));
+
+  const r = doc(superKedua(), "invitations", "sekar-raka");
+  await assertSucceeds(updateDoc(r, { data: data({ maxPax: 2 }), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(r, { ownerUid: "uid-andi" }));
+  await assertFails(updateDoc(r, { demo: false }));
+  await assertSucceeds(getDoc(doc(tamu(), "invitations", "sekar-raka")));
+  await assertFails(updateDoc(doc(andi(), "invitations", "sekar-raka"), { data: data(), updatedAt: serverTimestamp() }));
+  await assertFails(getDoc(doc(andi(), "invitations", "sekar-raka", "guests", "x")));
+  // tidak ada yang bisa mengklaim undangan contoh lewat owners/{uid}
+  await assertFails(setDoc(doc(andi(), "owners", "uid-andi"), { slug: "sekar-raka", createdAt: serverTimestamp() }));
+  // tamu tetap bisa RSVP & ucapan di undangan contoh yang aktif
+  await assertSucceeds(addDoc(collection(tamu(), "invitations", "sekar-raka", "rsvp"), rsvp()));
+  await assertSucceeds(addDoc(collection(tamu(), "invitations", "sekar-raka", "wishes"), wish()));
+});
+
 // ---------- RSVP ----------
 test("rsvp: tamu bisa kirim ke undangan active, tidak ke pending/suspended", async () => {
   await seed("aktif", "active");

@@ -97,6 +97,8 @@ onAuthStateChanged(auth, async user => {
       slug = null;
     }
   }
+  // Superadmin tanpa undangan sendiri langsung ke konsol (ADR-010).
+  if (!slug && sup) return location.replace("/super");
   if (!slug) {
     $("#create-email").textContent = user.email;
     return showView("create");
@@ -178,7 +180,8 @@ function openInvitation(slug, user) {
     $("#couple-title").textContent = `${W.bride.nick} & ${W.groom.nick}`;
     const notes = [];
     if (STATUS_TEXT[INV.status]) notes.push(STATUS_TEXT[INV.status]);
-    if (INV.ownerUid !== user.uid) notes.push(`Anda membuka undangan ${INV.ownerEmail} sebagai superadmin. Perubahan langsung tersimpan ke undangan mereka.`);
+    if (INV.demo) notes.push("Ini undangan contoh tanpa pemilik. Perubahan langsung terlihat di tombol \"Lihat contoh\" halaman utama.");
+    else if (INV.ownerUid !== user.uid) notes.push(`Anda membuka undangan ${INV.ownerEmail} sebagai superadmin. Perubahan langsung tersimpan ke undangan mereka.`);
     $("#inv-banner").textContent = notes.join(" ");
     $("#inv-banner").hidden = !notes.length;
     $("#inv-banner").className = `banner ${INV.status === "suspended" ? "banner-err" : ""}`;

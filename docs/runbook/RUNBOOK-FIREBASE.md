@@ -9,14 +9,17 @@
 1. Satu undangan terikat ke `ownerUid`. Aturan tidak mengizinkan pemindahan pemilik dari aplikasi (ADR-009 K4).
 2. Sementara: superadmin bisa mengelola lewat `/admin?inv={slug}`. Pemindahan pemilik permanen = ubah `ownerUid`/`ownerEmail` dan dokumen `owners/{uid}` di Console Firestore, dicatat di catatan iterasi.
 
-## Menambah superadmin
-1. Tambahkan email di `isSuperAdmin()` pada `firestore.rules` + uji di `tests/rules.test.mjs`.
+## Menambah / mencabut superadmin
+Superadmin saat ini (ADR-010 K3): `sitlaswb@gmail.com`, `dataserver.bgr@gmail.com`.
+1. Ubah daftar email di `isSuperAdmin()` pada `firestore.rules` + uji di `tests/rules.test.mjs`.
 2. Samakan `roles.superadmins` di `public/js/config.js` (hanya tampilan; penjaganya aturan).
-3. Commit (`refs ADR-009`) → PR → merge.
+3. Perbarui daftar di ADR-010 K3 dan baris ini. Commit (`refs ADR-010`) → PR → merge.
+4. Superadmin masuk lewat tombol Google yang sama di `/admin` atau `/super`; tanpa undangan sendiri ia langsung dialihkan ke `/super`.
 
-## Migrasi undangan lama (sekali, setelah deploy ADR-009)
-1. Buka `/super` → tab Migrasi → **Impor sekarang**. Membuat `/u/sekar-raka` (aktif) dan menyalin RSVP, ucapan, tamu dari koleksi lama.
-2. Link lama `/?to=&g=` otomatis dialihkan ke `/u/sekar-raka`. Koleksi lama tidak dihapus.
+## Undangan contoh Sekar & Raka (sekali, setelah deploy ADR-010)
+1. Buka `/super` dengan akun superadmin → tab Migrasi → **Impor sekarang**. Membuat `/u/sekar-raka` sebagai undangan contoh aktif tanpa pemilik (`demo: true`) dan menyalin RSVP, ucapan, tamu dari koleksi lama.
+2. Tombol "Lihat contoh" di halaman utama dan link lama `/?to=&g=` menuju `/u/sekar-raka`. Koleksi lama tidak dihapus.
+3. Isi contoh diubah lewat `/super` → Detail Sekar & Raka (semua superadmin bisa).
 
 ## Tema tampil salah atau rusak
 1. Dashboard pasangan tab Tema → pilih Ronce Melati → klik Bawaan di semua warna → Simpan.
