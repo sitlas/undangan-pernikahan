@@ -4,8 +4,8 @@ import { THEMES, DEFAULT_THEME, resolveTheme, applyTheme } from "./themes.js";
 import { ANIM, resolveAnim, compactAnim, encodeAnim } from "./anim.js";
 import { buildEditor, starterData } from "./editor.js";
 import {
-  collection, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch,
-  onSnapshot, query, orderBy, serverTimestamp
+  collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch,
+  onSnapshot, query, orderBy, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import {
   signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged
@@ -468,7 +468,7 @@ let sel = null;               // pilihan yang sedang diedit
 let selDirty = false;
 
 function themeFromInvitation() {
-  if (!selDirty) sel = { template: INV.theme?.template || DEFAULT_THEME, colors: { ...(INV.theme?.colors || {}) }, anim: resolveAnim(INV.theme?.anim) };
+  if (!selDirty) sel = { template: INV.theme?.template || DEFAULT_THEME, colors: { ...(INV.theme?.colors || {}) }, anim: resolveAnim(INV.theme?.anim, customAnims) };
   renderTheme();
 }
 
@@ -517,10 +517,30 @@ function renderTheme() {
 }
 
 // Pilihan animasi (ADR-011): tiga pilihan + sakelar ornamen.
+// Animasi buatan superadmin yang sudah terbit (ADR-012), dimuat sekali.
+let customAnims = null;
+async function loadCustomAnims() {
+  if (customAnims) return;
+  try {
+    const snap = await getDocs(query(collection(db, "animations"), where("status", "==", "terbit")));
+    customAnims = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+  } catch (err) {
+    console.error(err);
+    customAnims = {};
+  }
+  // Pilihan lama yang sudah ditarik/dihapus kembali ke bawaan.
+  if (sel && INV) sel.anim = resolveAnim(sel.anim, customAnims);
+  renderAnim();
+}
+
 function renderAnim() {
+  if (customAnims === null) loadCustomAnims();
   const fields = Object.entries(ANIM).map(([k, spec]) => {
+    const mine = Object.entries(customAnims || {}).filter(([, a]) => a.kind === k);
     const select = el("select", { id: `a-${k}` }, ...Object.entries(spec.options).map(([v, label]) =>
-      el("option", { value: v, textContent: label + (v === spec.def ? " (bawaan)" : ""), selected: sel.anim[k] === v })));
+      el("option", { value: v, textContent: label + (v === spec.def ? " (bawaan)" : ""), selected: sel.anim[k] === v })),
+      mine.length ? el("optgroup", { label: "Dari pengelola" },
+        ...mine.map(([id, a]) => el("option", { value: id, textContent: a.name, selected: sel.anim[k] === id }))) : null);
     select.addEventListener("change", () => { sel.anim[k] = select.value; selDirty = true; $("#theme-preview").href = themeLink(); });
     return el("div", { className: "anim-field" },
       el("label", { htmlFor: `a-${k}`, textContent: spec.label }), select, el("span", { className: "hint", textContent: spec.hint }));

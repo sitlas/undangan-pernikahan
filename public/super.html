@@ -58,6 +58,7 @@
     <nav class="tabs" role="tablist">
       <button role="tab" aria-selected="true" aria-controls="tab-pasangan" id="t-pasangan">Pasangan</button>
       <button role="tab" aria-selected="false" aria-controls="tab-lab" id="t-lab">Lab tema</button>
+      <button role="tab" aria-selected="false" aria-controls="tab-anim" id="t-anim">Lab animasi</button>
       <button role="tab" aria-selected="false" aria-controls="tab-migrasi" id="t-migrasi">Migrasi</button>
     </nav>
 
@@ -131,6 +132,31 @@
           </li>
           <li><p>Tambah baris di matriks, commit <code>feat(tema): tambah tema …, refs ADR-008</code>, push, buka PR. Setelah merge, tema baru bisa dipilih semua pasangan di tab Tema. Panduan lengkap: <code>docs/runbook/TAMBAH-TEMA.md</code>.</p></li>
         </ol>
+      </div>
+    </section>
+
+    <!-- Lab animasi (superadmin, ADR-012): animasi baru langsung tersimpan ke database -->
+    <section class="panel" id="tab-anim" role="tabpanel" aria-labelledby="t-anim" hidden>
+      <p class="muted lab-intro">Buat efek jatuh, pembuka sampul, atau animasi gulir baru. Simulasinya tampil di undangan contoh. Simpan sebagai draf untuk dicoba dulu; setelah diterbitkan, pasangan langsung bisa memilihnya di tab Tema, tanpa deploy.</p>
+      <div class="lab">
+        <div class="lab-side">
+          <div class="card anim-lib">
+            <div class="anim-lib-head">
+              <h2>Pustaka animasi</h2>
+              <button class="btn btn-sm" type="button" id="anim-new">Animasi baru</button>
+            </div>
+            <ul class="anim-list" id="anim-list"><li class="anim-empty">Memuat…</li></ul>
+          </div>
+          <form class="card lab-form" id="anim-form" onsubmit="return false"></form>
+        </div>
+        <div class="lab-stage">
+          <div class="lab-toolbar">
+            <div class="seg" id="anim-device" role="group" aria-label="Ukuran layar"></div>
+            <button class="btn btn-sm" type="button" id="anim-replay">Putar ulang</button>
+          </div>
+          <div class="lab-screen" id="anim-screen"></div>
+          <p class="hint">Simulasi memakai undangan contoh dan tidak menyimpan apa pun. Perangkat yang meminta gerak minimal tidak menampilkan animasi.</p>
+        </div>
       </div>
     </section>
 

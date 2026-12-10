@@ -68,3 +68,7 @@ Teks di atas gambar selalu di panel kaca `rgba(244,247,250,.8)` + blur. Mockup a
 | Ornamen sampul | Bergoyang / diam | Bergoyang |
 
 Warna efek jatuh mengikuti token tema (kelopak & kilau dari `--accent`, salju dari `--primary`). Lapisan efek jatuh selalu `pointer-events: none` dan tidak menutupi tombol.
+
+### Animasi buatan superadmin (ADR-012)
+
+Dibuat di Lab animasi `/super`, tampil di tab Tema pasangan di bawah "Dari pengelola". Hanya parameter berbatas (lihat ADR-012 K2), tidak ada CSS bebas. Bentuk efek jatuh: kelopak, hati, bintang, bulat, daun, kilau; warna ikut tema (aksen/utama) atau HEX khusus.

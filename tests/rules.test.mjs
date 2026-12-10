@@ -210,6 +210,63 @@ test("tema: pemilik bisa menyimpan pilihan animasi yang valid; nilai asing ditol
   await assertFails(updateDoc(doc(budi(), "invitations", "andi-sinta"), { theme: theme({ anim: { jatuh: "kilau" } }), updatedAt: serverTimestamp() }));
 });
 
+// ---------- Animasi buatan superadmin (ADR-012) ----------
+const animDoc = (o = {}) => ({
+  kind: "jatuh", name: "Hati merah", status: "terbit",
+  params: { bentuk: "hati", warna: "#D04A6A", jumlah: 18, ukuran: 14, kecepatan: 12, kilau: false, putar: true },
+  createdBy: SUPER, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...o
+});
+
+test("animasi kustom: hanya superadmin yang membuat/mengubah/menghapus, dengan parameter valid", async () => {
+  const r = db => doc(db, "animations", "k-hati-merah");
+  await assertSucceeds(setDoc(r(superadmin()), animDoc()));
+  await assertSucceeds(setDoc(doc(superKedua(), "animations", "k-buka-geser"),
+    animDoc({ kind: "pembuka", name: "Geser kiri", params: { gaya: "geser", arah: "kiri", durasi: 900 } })));
+  await assertSucceeds(setDoc(doc(superadmin(), "animations", "k-masuk-kanan"),
+    animDoc({ kind: "gulir", name: "Dari kanan", status: "draft", params: { arah: "kanan", jarak: 40, skala: 95, durasi: 700 } })));
+  await assertFails(setDoc(r(andi()), animDoc()));
+  await assertFails(setDoc(doc(superadmin(), "animations", "hati"), animDoc()));          // tanpa awalan k-
+  await assertFails(setDoc(doc(superadmin(), "animations", "k-x1"), animDoc({ params: { ...animDoc().params, jumlah: 500 } })));
+  await assertFails(setDoc(doc(superadmin(), "animations", "k-x2"), animDoc({ params: { ...animDoc().params, warna: "red" } })));
+  await assertFails(setDoc(doc(superadmin(), "animations", "k-x3"), animDoc({ params: { ...animDoc().params, css: "x" } })));
+  await assertFails(setDoc(doc(superadmin(), "animations", "k-x4"), animDoc({ kind: "musik" })));
+  await assertFails(setDoc(doc(superadmin(), "animations", "k-x5"), animDoc({ kind: "pembuka" })));   // parameter jenis lain
+  // jenis tidak bisa diganti; status bisa
+  await assertFails(updateDoc(r(superadmin()), { kind: "gulir", params: { arah: "kanan", jarak: 40, skala: 95, durasi: 700 }, updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(r(superadmin()), { status: "draft", updatedAt: serverTimestamp() }));
+  await assertSucceeds(deleteDoc(doc(superadmin(), "animations", "k-masuk-kanan")));
+  await assertFails(deleteDoc(r(andi())));
+});
+
+test("animasi kustom: yang terbit dibaca publik, draf hanya superadmin", async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), "animations", "k-terbit"), animDoc({ createdAt: new Date(), updatedAt: new Date() }));
+    await setDoc(doc(c.firestore(), "animations", "k-draf"), animDoc({ status: "draft", createdAt: new Date(), updatedAt: new Date() }));
+  });
+  await assertSucceeds(getDoc(doc(tamu(), "animations", "k-terbit")));
+  await assertFails(getDoc(doc(tamu(), "animations", "k-draf")));
+  await assertSucceeds(getDoc(doc(superadmin(), "animations", "k-draf")));
+  await assertSucceeds(getDocs(query(collection(andi(), "animations"), where("status", "==", "terbit"))));
+  await assertFails(getDocs(collection(andi(), "animations")));
+  await assertSucceeds(getDocs(collection(superadmin(), "animations")));
+});
+
+test("tema: pasangan boleh memilih animasi kustom yang terbit dan jenisnya cocok", async () => {
+  await seed("andi-sinta", "active", "uid-andi");
+  await env.withSecurityRulesDisabled(async c => {
+    const db = c.firestore();
+    await setDoc(doc(db, "animations", "k-hati"), animDoc({ createdAt: new Date(), updatedAt: new Date() }));
+    await setDoc(doc(db, "animations", "k-draf"), animDoc({ status: "draft", createdAt: new Date(), updatedAt: new Date() }));
+    await setDoc(doc(db, "animations", "k-buka"), animDoc({ kind: "pembuka", params: { gaya: "putar", arah: "kanan", durasi: 1200 }, createdAt: new Date(), updatedAt: new Date() }));
+  });
+  const r = doc(andi(), "invitations", "andi-sinta");
+  const simpan = anim => updateDoc(r, { theme: theme({ anim }), updatedAt: serverTimestamp() });
+  await assertSucceeds(simpan({ jatuh: "k-hati", pembuka: "k-buka", gulir: "zoom" }));
+  await assertFails(simpan({ jatuh: "k-draf" }));       // belum terbit
+  await assertFails(simpan({ pembuka: "k-hati" }));     // jenis tidak cocok
+  await assertFails(simpan({ jatuh: "k-tidak-ada" }));  // tidak ada
+});
+
 // ---------- RSVP ----------
 test("rsvp: tamu bisa kirim ke undangan active, tidak ke pending/suspended", async () => {
   await seed("aktif", "active");

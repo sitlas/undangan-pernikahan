@@ -1,7 +1,7 @@
 import { db, auth } from "./firebase.js";
 import { wedding as SAMPLE } from "./config.js";
 import { THEMES, DEFAULT_THEME, resolveTheme, resolveCustom, applyTheme, decodeLab } from "./themes.js";
-import { resolveAnim, decodeAnim, applyAnim } from "./anim.js";
+import { resolveAnim, decodeAnim, applyAnim, isKustomId } from "./anim.js";
 import { drawRonce } from "./ronce.js";
 import {
   collection, doc, addDoc, setDoc, getDoc, serverTimestamp,
@@ -48,7 +48,27 @@ function useTheme(next) {
 const setTheme = docData => useTheme(resolveTheme(docData));
 // Animasi (ADR-011): ?animasi= (pratinjau dari dashboard) menang atas dokumen.
 const animPreview = params.has("animasi") ? decodeAnim(params.get("animasi")) : null;
-const setAnim = a => applyAnim(animPreview || resolveAnim(a));
+// Animasi buatan superadmin (ADR-012): dokumen animations/{k-...} yang sudah terbit.
+const customCache = {};
+async function loadCustom(a) {
+  const ids = [...new Set(["pembuka", "jatuh", "gulir"].map(k => a?.[k]).filter(isKustomId))].filter(id => !(id in customCache));
+  await Promise.all(ids.map(async id => {
+    try {
+      const snap = await getDoc(doc(db, "animations", id));
+      customCache[id] = snap.exists() ? snap.data() : null;
+    } catch { customCache[id] = null; }   // belum terbit / dihapus: kembali ke bawaan
+  }));
+  return customCache;
+}
+let animSeq = 0;
+async function setAnim(a) {
+  const src = animPreview || a;
+  const seq = ++animSeq;
+  applyAnim(resolveAnim(src, customCache), customCache);          // langsung, tanpa menunggu jaringan
+  if (!["pembuka", "jatuh", "gulir"].some(k => isKustomId(src?.[k]))) return;
+  const custom = await loadCustom(src);
+  if (seq === animSeq) applyAnim(resolveAnim(src, custom), custom);
+}
 const pill = text => document.body.append(Object.assign(document.createElement("div"), { className: "preview-pill", role: "status", textContent: text }));
 
 if (labMode) {
@@ -66,6 +86,17 @@ if (labMode) {
       if (p) p.textContent = labPill.replace("tema", `tema ${t.name}`);
     }
     if (e.data.view) showView(e.data.view);
+  });
+  // Lab animasi di konsol mengirim pilihan animasi + dokumen rancangan (ADR-012).
+  addEventListener("message", e => {
+    if (e.origin !== location.origin || e.data?.type !== "anim-lab") return;
+    const custom = e.data.custom || {};
+    applyAnim(resolveAnim(e.data.anim, custom), custom);
+    if (e.data.replay) {
+      $$(".reveal").forEach(n => n.classList.remove("in"));
+      showView("sampul");
+      setTimeout(() => $("#open-btn").click(), 450);
+    }
   });
   // Formulir tidak boleh menulis ke database saat simulasi.
   document.addEventListener("submit", e => {

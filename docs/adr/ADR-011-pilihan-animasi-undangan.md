@@ -1,6 +1,6 @@
 # ADR-011 — Pilihan animasi undangan
 
-- Status: Diterima (memperluas ADR-009 K6 dan ADR-007; tidak mengubah ADR lain)
+- Status: Diterima (memperluas ADR-009 K6 dan ADR-007; K1–K3 diperluas ADR-012: animasi buatan superadmin)
 - Tanggal: 10 Desember 2026
 
 ## Konteks

@@ -1,10 +1,10 @@
 {
  "meta": {
-  "gitRev": "d3dc3c3e",
+  "gitRev": "02dcdc12",
   "lastSyncAt": "2026-12-10T14:36:51Z",
   "repo": "undangan-pernikahan",
-  "gitSubject": "Merge pull request #4 from sitlas/track-sarainvitation",
-  "sumber": "docs/matriks/matriks-fitur.json + ADR-001…ADR-011",
+  "gitSubject": "feat(tema): pilihan animasi undangan (pembuka, efek jatuh, gulir, ornamen), refs ADR-011",
+  "sumber": "docs/matriks/matriks-fitur.json + ADR-001…ADR-012",
   "jadwal": {
    "keterangan": "Belum aktif: sinkron terjadwal dinyalakan setelah repo GitHub tersambung (fitur 4.8)",
    "utcOffsetJam": 7,
@@ -1019,6 +1019,31 @@
    "pic": "",
    "catatan": "Uji aturan ditulis di tests/rules.test.mjs (dijalankan di CI); uji sinkron daftar di tests/themes.test.mjs; UI diuji di Playwright dengan Firebase tiruan. Deploy belum terkonfirmasi.",
    "updatedAt": "2026-12-10T15:00:00Z"
+  },
+  {
+   "id": "5.7",
+   "modul": "Tema undangan",
+   "modulOrder": 4,
+   "order": 6,
+   "tahap": "Sebagian",
+   "rilis": "Belum",
+   "fitur": "Lab animasi (animasi buatan superadmin)",
+   "kriteria": "Tab Lab animasi di /super: rancang efek jatuh (bentuk, warna, jumlah, ukuran, kecepatan, kilau, putar), pembuka sampul (gaya, arah, durasi), animasi gulir (arah, jarak, skala, durasi); simulasi di undangan contoh; simpan draf/terbitkan/tarik/hapus; yang terbit muncul di tab Tema pasangan (Dari pengelola)",
+   "batas": "Hanya superadmin; parameter berbatas validJatuh/validPembuka/validGulir; id k-…; kind tetap; draf tidak terbaca publik; dipakai pasangan hanya bila terbit & jenis cocok (ADR-012)",
+   "rute": "/super#lab-animasi · /admin#tema · /u/{slug}",
+   "ref": "ADR-012",
+   "angka": "",
+   "status": {
+    "desain": "done",
+    "api": "done",
+    "fe": "done",
+    "be": "done",
+    "uji": "partial",
+    "prod": "todo"
+   },
+   "pic": "",
+   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (dijalankan di CI); uji sinkron parameter di tests/themes.test.mjs; UI diuji di Playwright dengan Firebase tiruan. Deploy belum terkonfirmasi.",
+   "updatedAt": "2026-12-10T16:00:00Z"
   }
  ],
  "keputusan": [

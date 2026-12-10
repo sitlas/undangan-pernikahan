@@ -195,6 +195,7 @@ $$(".tabs button").forEach(tab => tab.addEventListener("click", () => {
   });
   // Lab tema dimuat saat pertama dibuka (iframe undangan cukup berat).
   if (tab.id === "t-lab") import("./lab-tema.js").then(m => m.initLab({ toast }));
+  if (tab.id === "t-anim") import("./lab-animasi.js").then(m => m.initAnimLab({ toast }));
 }));
 
 /* ---------- Migrasi Sekar & Raka jadi undangan contoh (ADR-009 K7, ADR-010) ---------- */

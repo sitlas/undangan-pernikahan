@@ -322,6 +322,22 @@ footer { text-align: center; font-size: 12px; color: var(--muted); padding: 0 0 
   animation: jatuh var(--d) linear var(--w) infinite, kilau 2.4s ease-in-out var(--w) infinite alternate;
 }
 @keyframes kilau { from { opacity: .25; } to { opacity: .9; } }
+/* Efek jatuh buatan superadmin (ADR-012): bentuk dari data-bentuk, warna/ukuran/putaran dari variabel */
+.jatuh[data-kind="kustom"] span {
+  width: var(--jw, 14px); height: var(--jw, 14px); background: var(--jc, var(--accent)); opacity: .7;
+  animation-name: jatuh-k;
+}
+@keyframes jatuh-k {
+  from { transform: translate3d(0, -8vh, 0) rotate(0deg) scale(var(--s)); }
+  to   { transform: translate3d(var(--sway), 108vh, 0) rotate(var(--rot, 540deg)) scale(var(--s)); }
+}
+.jatuh[data-bentuk="kelopak"] span { height: calc(var(--jw, 14px) * .72); border-radius: 80% 0 80% 0; }
+.jatuh[data-bentuk="bulat"] span { border-radius: 50%; }
+.jatuh[data-bentuk="daun"] span { height: calc(var(--jw, 14px) * .6); border-radius: 0 100% 0 100%; }
+.jatuh[data-bentuk="hati"] span { clip-path: polygon(50% 96%, 10% 58%, 1% 38%, 4% 17%, 17% 5%, 33% 4%, 50% 19%, 67% 4%, 83% 5%, 96% 17%, 99% 38%, 90% 58%); }
+.jatuh[data-bentuk="bintang"] span { clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.jatuh[data-bentuk="kilau"] span { clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+.jatuh[data-kilau="1"] span { animation: jatuh-k var(--d) linear var(--w) infinite, kilau 2.4s ease-in-out var(--w) infinite alternate; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
