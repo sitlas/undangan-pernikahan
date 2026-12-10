@@ -51,10 +51,22 @@ service cloud.firestore {
 
     // Tema per undangan (ADR-009 K6). Daftar template harus sama dengan THEMES di themes.js
     // (dijaga tests/themes.test.mjs).
+    // Pilihan animasi (ADR-011). Daftar nilai harus sama dengan ANIM di public/js/anim.js
+    // (dijaga tests/themes.test.mjs).
+    function validAnim(a) {
+      return a is map
+        && a.keys().hasOnly(['pembuka', 'jatuh', 'gulir', 'ornamen'])
+        && (!('pembuka' in a) || a.pembuka in ['fade', 'amplop', 'tirai', 'tanpa'])
+        && (!('jatuh' in a) || a.jatuh in ['tanpa', 'kelopak', 'salju', 'kilau'])
+        && (!('gulir' in a) || a.gulir in ['naik', 'fade', 'zoom', 'tanpa'])
+        && (!('ornamen' in a) || a.ornamen is bool);
+    }
+
     function validThemeMap(t) {
       return t is map
         && t.keys().hasAll(['template'])
-        && t.keys().hasOnly(['template', 'colors'])
+        && t.keys().hasOnly(['template', 'colors', 'anim'])
+        && (!('anim' in t) || validAnim(t.anim))
         && t.template in ['ronce-melati', 'sakura-biru', 'malam-emas']
         && (!('colors' in t)
             || (t.colors is map

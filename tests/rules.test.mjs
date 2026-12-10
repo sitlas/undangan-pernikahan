@@ -193,6 +193,23 @@ test("undangan contoh: dibuat superadmin tanpa pemilik, tetap bisa dikelola supe
   await assertSucceeds(addDoc(collection(tamu(), "invitations", "sekar-raka", "wishes"), wish()));
 });
 
+// ---------- Pilihan animasi (ADR-011) ----------
+test("tema: pemilik bisa menyimpan pilihan animasi yang valid; nilai asing ditolak", async () => {
+  await seed("andi-sinta", "active", "uid-andi");
+  const r = doc(andi(), "invitations", "andi-sinta");
+  const simpan = anim => updateDoc(r, { theme: theme({ anim }), updatedAt: serverTimestamp() });
+  await assertSucceeds(simpan({ pembuka: "amplop", jatuh: "kelopak", gulir: "zoom", ornamen: false }));
+  await assertSucceeds(simpan({ jatuh: "salju" }));
+  await assertSucceeds(simpan({}));
+  await assertFails(simpan({ pembuka: "meledak" }));
+  await assertFails(simpan({ jatuh: "hujan" }));
+  await assertFails(simpan({ gulir: "putar" }));
+  await assertFails(simpan({ ornamen: "ya" }));
+  await assertFails(simpan({ musik: "lagu.mp3" }));
+  await assertFails(simpan("amplop"));
+  await assertFails(updateDoc(doc(budi(), "invitations", "andi-sinta"), { theme: theme({ anim: { jatuh: "kilau" } }), updatedAt: serverTimestamp() }));
+});
+
 // ---------- RSVP ----------
 test("rsvp: tamu bisa kirim ke undangan active, tidak ke pending/suspended", async () => {
   await seed("aktif", "active");

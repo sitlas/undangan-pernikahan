@@ -1,6 +1,7 @@
 import { db, auth } from "./firebase.js";
 import { wedding as SAMPLE } from "./config.js";
 import { THEMES, DEFAULT_THEME, resolveTheme, resolveCustom, applyTheme, decodeLab } from "./themes.js";
+import { resolveAnim, decodeAnim, applyAnim } from "./anim.js";
 import { drawRonce } from "./ronce.js";
 import {
   collection, doc, addDoc, setDoc, getDoc, serverTimestamp,
@@ -45,6 +46,9 @@ function useTheme(next) {
   }
 }
 const setTheme = docData => useTheme(resolveTheme(docData));
+// Animasi (ADR-011): ?animasi= (pratinjau dari dashboard) menang atas dokumen.
+const animPreview = params.has("animasi") ? decodeAnim(params.get("animasi")) : null;
+const setAnim = a => applyAnim(animPreview || resolveAnim(a));
 const pill = text => document.body.append(Object.assign(document.createElement("div"), { className: "preview-pill", role: "status", textContent: text }));
 
 if (labMode) {
@@ -75,6 +79,7 @@ if (labMode) {
 } else {
   setTheme(store.get(themeKey) || { template: DEFAULT_THEME });
 }
+setAnim(labMode ? null : store.get(themeKey)?.anim);
 
 /* ---------- Muat undangan (ADR-009) ---------- */
 // Lab tema memakai contoh dari config.js. Undangan yang belum aktif hanya terbuka untuk
@@ -123,10 +128,11 @@ if (!labMode) {
   }
   W = INV.data;
   if (!previewId) {
-    const t = { template: INV.theme?.template || DEFAULT_THEME, colors: INV.theme?.colors || {} };
+    const t = { template: INV.theme?.template || DEFAULT_THEME, colors: INV.theme?.colors || {}, anim: INV.theme?.anim || null };
     store.set(themeKey, t);
     setTheme(t);
   }
+  setAnim(INV.theme?.anim);
   if (INV.status !== "active") pill(INV.status === "pending"
     ? "Pratinjau pemilik · undangan menunggu persetujuan"
     : "Pratinjau pemilik · undangan dinonaktifkan");
