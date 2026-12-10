@@ -201,3 +201,34 @@ td.actions .btn { margin-left: 6px; }
 .sa-after { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; font-size: 14px; color: #556777; }
 .sa-after li { background: #fff; border: 1px solid #cfdae3; border-radius: 14px; padding: 12px 14px; }
 .sa-after b { display: block; color: #1c2b38; font-size: 15px; }
+
+/* Pilihan animasi di tab Tema (ADR-011) */
+.theme-anim { margin-bottom: 18px; }
+.theme-anim h2 { margin-bottom: 4px; }
+.anim-grid { display: grid; gap: 16px 22px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 12px; }
+.anim-field { display: grid; gap: 6px; align-content: start; }
+.anim-field > label { font-size: 14px; font-weight: 600; }
+.anim-field select { min-height: 44px; font: 500 15px var(--f-body); padding: 0 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+.anim-field .hint { font-size: 13px; margin: 0; }
+.anim-check > label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.anim-check input { width: 20px; height: 20px; accent-color: var(--primary); }
+
+/* Lab animasi (ADR-012) */
+.anim-lib { padding: 18px 20px; margin-bottom: 18px; }
+.anim-lib-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.anim-lib-head h2 { margin: 0; font-size: 17px; }
+.anim-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.anim-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; }
+.anim-list li.on { border-color: var(--primary); background: var(--soft); }
+.anim-list .anim-name { display: grid; min-width: 0; }
+.anim-list .anim-name b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anim-list .anim-name small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anim-list .anim-empty { display: block; border-style: dashed; color: var(--muted); font-size: 14px; }
+.lab-form h2 { margin: 0; font-size: 17px; }
+.lab-form input[type="range"] { width: 100%; accent-color: var(--primary); }
+.lab-form output { font-weight: 500; color: var(--muted); }
+.lab-form .hint { font-size: 12px; margin: 0; }
+.anim-bool { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 36px; cursor: pointer; }
+.anim-bool input { width: 18px; height: 18px; accent-color: var(--primary); }
+.anim-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.link-btn.danger { color: #a3361f; }

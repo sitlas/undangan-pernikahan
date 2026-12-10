@@ -21,6 +21,12 @@ Superadmin saat ini (ADR-010 K3): `sitlaswb@gmail.com`, `dataserver.bgr@gmail.co
 2. Tombol "Lihat contoh" di halaman utama dan link lama `/?to=&g=` menuju `/u/sekar-raka`. Koleksi lama tidak dihapus.
 3. Isi contoh diubah lewat `/super` → Detail Sekar & Raka (semua superadmin bisa).
 
+## Menambah animasi (ADR-012)
+1. Buka `/super` → tab **Lab animasi** → **Animasi baru**.
+2. Pilih jenis (efek jatuh, pembuka sampul, animasi gulir), isi nama yang dilihat pasangan, atur gerak sambil menonton simulasi; **Putar ulang** untuk mengulang dari sampul.
+3. **Simpan draf** untuk dicoba dulu (tidak terlihat pasangan), atau **Simpan & terbitkan** supaya langsung muncul di tab Tema pasangan.
+4. **Tarik ke draf** / **Hapus** bila bermasalah: undangan yang memakainya otomatis kembali ke animasi bawaan.
+
 ## Tema tampil salah atau rusak
 1. Dashboard pasangan tab Tema → pilih Ronce Melati → klik Bawaan di semua warna → Simpan.
 2. Tamu yang masih melihat tema lama cukup memuat ulang (tema tersimpan di perangkat lalu diperbarui dari dokumen undangan).

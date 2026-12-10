@@ -51,10 +51,79 @@ service cloud.firestore {
 
     // Tema per undangan (ADR-009 K6). Daftar template harus sama dengan THEMES di themes.js
     // (dijaga tests/themes.test.mjs).
+    // Pilihan animasi (ADR-011). Daftar nilai harus sama dengan ANIM di public/js/anim.js
+    // (dijaga tests/themes.test.mjs).
+    // Selain daftar bawaan, boleh id animasi buatan superadmin yang sudah terbit dan jenisnya cocok (ADR-012).
+    function validAnim(a) {
+      return a is map
+        && a.keys().hasOnly(['pembuka', 'jatuh', 'gulir', 'ornamen'])
+        && (!('pembuka' in a) || a.pembuka in ['fade', 'amplop', 'tirai', 'tanpa'] || isKustomAnim(a.pembuka, 'pembuka'))
+        && (!('jatuh' in a) || a.jatuh in ['tanpa', 'kelopak', 'salju', 'kilau'] || isKustomAnim(a.jatuh, 'jatuh'))
+        && (!('gulir' in a) || a.gulir in ['naik', 'fade', 'zoom', 'tanpa'] || isKustomAnim(a.gulir, 'gulir'))
+        && (!('ornamen' in a) || a.ornamen is bool);
+    }
+
+    // ---------- Animasi buatan superadmin (ADR-012) ----------
+    // Rentang & pilihan harus sama dengan KUSTOM di public/js/anim.js (dijaga tests/themes.test.mjs).
+    function isKustomAnim(v, kind) {
+      return v is string && v.matches('^k-[a-z0-9-]{2,30}$')
+        && exists(/databases/$(database)/documents/animations/$(v))
+        && get(/databases/$(database)/documents/animations/$(v)).data.kind == kind
+        && get(/databases/$(database)/documents/animations/$(v)).data.status == 'terbit';
+    }
+
+    function isIntIn(v, min, max) {
+      return v is int && v >= min && v <= max;
+    }
+
+    function validJatuh(p) {
+      return p.keys().hasOnly(['bentuk', 'warna', 'jumlah', 'ukuran', 'kecepatan', 'kilau', 'putar'])
+        && p.keys().hasAll(['bentuk', 'warna', 'jumlah', 'ukuran', 'kecepatan', 'kilau', 'putar'])
+        && p.bentuk in ['kelopak', 'hati', 'bintang', 'bulat', 'daun', 'kilau']
+        && (p.warna in ['aksen', 'utama'] || isHex(p.warna))
+        && isIntIn(p.jumlah, 6, 40)
+        && isIntIn(p.ukuran, 6, 28)
+        && isIntIn(p.kecepatan, 5, 25)
+        && p.kilau is bool
+        && p.putar is bool;
+    }
+
+    function validPembuka(p) {
+      return p.keys().hasOnly(['gaya', 'arah', 'durasi'])
+        && p.keys().hasAll(['gaya', 'arah', 'durasi'])
+        && p.gaya in ['geser', 'memudar', 'membesar', 'mengecil', 'putar']
+        && p.arah in ['atas', 'bawah', 'kiri', 'kanan']
+        && isIntIn(p.durasi, 300, 2500);
+    }
+
+    function validGulir(p) {
+      return p.keys().hasOnly(['arah', 'jarak', 'skala', 'durasi'])
+        && p.keys().hasAll(['arah', 'jarak', 'skala', 'durasi'])
+        && p.arah in ['bawah', 'atas', 'kiri', 'kanan', 'tetap']
+        && isIntIn(p.jarak, 0, 80)
+        && isIntIn(p.skala, 80, 110)
+        && isIntIn(p.durasi, 200, 1500);
+    }
+
+    function validAnimDoc(id) {
+      let d = request.resource.data;
+      return id.matches('^k-[a-z0-9-]{2,30}$')
+        && d.keys().hasAll(['kind', 'name', 'status', 'params', 'updatedAt'])
+        && d.keys().hasOnly(['kind', 'name', 'status', 'params', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt'])
+        && isText(d.name, 1, 40)
+        && d.status in ['draft', 'terbit']
+        && d.params is map
+        && ((d.kind == 'jatuh' && validJatuh(d.params))
+            || (d.kind == 'pembuka' && validPembuka(d.params))
+            || (d.kind == 'gulir' && validGulir(d.params)))
+        && d.updatedAt == request.time;
+    }
+
     function validThemeMap(t) {
       return t is map
         && t.keys().hasAll(['template'])
-        && t.keys().hasOnly(['template', 'colors'])
+        && t.keys().hasOnly(['template', 'colors', 'anim'])
+        && (!('anim' in t) || validAnim(t.anim))
         && t.template in ['ronce-melati', 'sakura-biru', 'malam-emas']
         && (!('colors' in t)
             || (t.colors is map
@@ -175,6 +244,14 @@ service cloud.firestore {
         allow create: if isSuperAdmin();
         allow delete: if canManage(slug);
       }
+    }
+
+    // Pustaka animasi buatan superadmin (ADR-012). Yang terbit dibaca siapa saja (halaman tamu & dashboard).
+    match /animations/{id} {
+      allow get, list: if resource.data.status == 'terbit' || isSuperAdmin();
+      allow create: if isSuperAdmin() && validAnimDoc(id);
+      allow update: if isSuperAdmin() && validAnimDoc(id) && request.resource.data.kind == resource.data.kind;
+      allow delete: if isSuperAdmin();
     }
 
     // Penanda pemilik: dibuat bersama undangan dalam satu batch.

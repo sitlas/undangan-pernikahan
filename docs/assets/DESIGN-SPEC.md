@@ -39,7 +39,7 @@ Sampul · Ronce melati (SVG dari kode) · Kartu acara · Hitung mundur · Formul
 
 - Mobile-first ≤ 540 px; ≥ 960 px panel kiri tetap.
 - Target sentuh ≥ 44 px, input 16 px, fokus terlihat (kunyit).
-- `prefers-reduced-motion`: ronce diam, tanpa reveal.
+- `prefers-reduced-motion`: ronce diam, tanpa reveal, efek jatuh disembunyikan, pembuka hanya memudar singkat, apa pun pilihan animasi pasangan (ADR-011 K5).
 - Teks isi hanya dari `config.js` (ADR-007 K4).
 
 ## Halaman platform SaraInvitation (ADR-010)
@@ -57,3 +57,18 @@ Berlaku untuk `/` dan layar masuk `/admin`, `/super`; tidak untuk halaman undang
 | Gambar | `public/img/sutra-biru.webp` sebagai latar pembuka & layar masuk |
 
 Teks di atas gambar selalu di panel kaca `rgba(244,247,250,.8)` + blur. Mockup acuan: canvas "SaraInvitation — halaman pembuka" (artboard Beranda desktop, Masuk, Beranda ponsel).
+
+## Pilihan animasi undangan (ADR-011)
+
+| Pilihan | Nilai | Bawaan |
+|---|---|---|
+| Pembuka sampul | Memudar lembut · Amplop terbuka · Tirai tersingkap · Tanpa animasi | Memudar lembut |
+| Efek jatuh di latar | Tidak ada · Kelopak bunga · Salju · Kilau | Tidak ada |
+| Saat menggulir | Geser naik · Memudar · Membesar pelan · Langsung tampil | Geser naik |
+| Ornamen sampul | Bergoyang / diam | Bergoyang |
+
+Warna efek jatuh mengikuti token tema (kelopak & kilau dari `--accent`, salju dari `--primary`). Lapisan efek jatuh selalu `pointer-events: none` dan tidak menutupi tombol.
+
+### Animasi buatan superadmin (ADR-012)
+
+Dibuat di Lab animasi `/super`, tampil di tab Tema pasangan di bawah "Dari pengelola". Hanya parameter berbatas (lihat ADR-012 K2), tidak ada CSS bebas. Bentuk efek jatuh: kelopak, hati, bintang, bulat, daun, kilau; warna ikut tema (aksen/utama) atau HEX khusus.

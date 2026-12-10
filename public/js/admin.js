@@ -1,10 +1,11 @@
 import { db, auth } from "./firebase.js";
 import { wedding as SAMPLE, roles } from "./config.js";
 import { THEMES, DEFAULT_THEME, resolveTheme, applyTheme } from "./themes.js";
+import { ANIM, resolveAnim, compactAnim, encodeAnim } from "./anim.js";
 import { buildEditor, starterData } from "./editor.js";
 import {
-  collection, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch,
-  onSnapshot, query, orderBy, serverTimestamp
+  collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch,
+  onSnapshot, query, orderBy, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import {
   signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged
@@ -467,7 +468,7 @@ let sel = null;               // pilihan yang sedang diedit
 let selDirty = false;
 
 function themeFromInvitation() {
-  if (!selDirty) sel = { template: INV.theme?.template || DEFAULT_THEME, colors: { ...(INV.theme?.colors || {}) } };
+  if (!selDirty) sel = { template: INV.theme?.template || DEFAULT_THEME, colors: { ...(INV.theme?.colors || {}) }, anim: resolveAnim(INV.theme?.anim, customAnims) };
   renderTheme();
 }
 
@@ -475,6 +476,7 @@ function themeLink() {
   const u = new URL(`/u/${SLUG}`, location.href);
   u.searchParams.set("tema", sel.template);
   for (const [k] of COLOR_FIELDS) if (sel.colors[k]) u.searchParams.set(k, sel.colors[k].slice(1));
+  if (compactAnim(sel.anim)) u.searchParams.set("animasi", encodeAnim(sel.anim));
   return u.href;
 }
 
@@ -493,7 +495,7 @@ function renderTheme() {
     card.setAttribute("aria-pressed", t.id === sel.template);
     card.addEventListener("click", () => {
       if (sel.template === t.id) return;
-      sel = { template: t.id, colors: {} };   // warna khusus milik template sebelumnya dilepas
+      sel = { template: t.id, colors: {}, anim: sel.anim };   // warna khusus milik template sebelumnya dilepas
       selDirty = true;
       renderTheme();
     });
@@ -510,7 +512,45 @@ function renderTheme() {
       input, el("label", { htmlFor: `c-${k}`, textContent: label }),
       el("span", { className: "val", textContent: sel.colors[k] || "bawaan" }), reset);
   }));
+  renderAnim();
   $("#theme-preview").href = themeLink();
+}
+
+// Pilihan animasi (ADR-011): tiga pilihan + sakelar ornamen.
+// Animasi buatan superadmin yang sudah terbit (ADR-012), dimuat sekali.
+let customAnims = null;
+async function loadCustomAnims() {
+  if (customAnims) return;
+  try {
+    const snap = await getDocs(query(collection(db, "animations"), where("status", "==", "terbit")));
+    customAnims = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+  } catch (err) {
+    console.error(err);
+    customAnims = {};
+  }
+  // Pilihan lama yang sudah ditarik/dihapus kembali ke bawaan.
+  if (sel && INV) sel.anim = resolveAnim(sel.anim, customAnims);
+  renderAnim();
+}
+
+function renderAnim() {
+  if (customAnims === null) loadCustomAnims();
+  const fields = Object.entries(ANIM).map(([k, spec]) => {
+    const mine = Object.entries(customAnims || {}).filter(([, a]) => a.kind === k);
+    const select = el("select", { id: `a-${k}` }, ...Object.entries(spec.options).map(([v, label]) =>
+      el("option", { value: v, textContent: label + (v === spec.def ? " (bawaan)" : ""), selected: sel.anim[k] === v })),
+      mine.length ? el("optgroup", { label: "Dari pengelola" },
+        ...mine.map(([id, a]) => el("option", { value: id, textContent: a.name, selected: sel.anim[k] === id }))) : null);
+    select.addEventListener("change", () => { sel.anim[k] = select.value; selDirty = true; $("#theme-preview").href = themeLink(); });
+    return el("div", { className: "anim-field" },
+      el("label", { htmlFor: `a-${k}`, textContent: spec.label }), select, el("span", { className: "hint", textContent: spec.hint }));
+  });
+  const box = el("input", { type: "checkbox", id: "a-ornamen", checked: sel.anim.ornamen });
+  box.addEventListener("change", () => { sel.anim.ornamen = box.checked; selDirty = true; $("#theme-preview").href = themeLink(); });
+  fields.push(el("div", { className: "anim-field anim-check" },
+    el("label", { htmlFor: "a-ornamen" }, box, el("span", { textContent: " Ornamen sampul bergoyang" })),
+    el("span", { className: "hint", textContent: "Matikan bila ingin ornamen diam." })));
+  $("#anim-fields").replaceChildren(...fields);
 }
 
 $("#theme-save").addEventListener("click", async () => {
@@ -519,6 +559,8 @@ $("#theme-save").addEventListener("click", async () => {
   const theme = { template: sel.template };
   const colors = Object.fromEntries(COLOR_FIELDS.map(([k]) => [k, sel.colors[k]]).filter(([, v]) => v));
   if (Object.keys(colors).length) theme.colors = colors;
+  const anim = compactAnim(sel.anim);
+  if (anim) theme.anim = anim;
   const b = $("#theme-save");
   b.disabled = true;
   setStatus(st, "Menyimpan tema…");
