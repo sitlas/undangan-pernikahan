@@ -19,6 +19,8 @@ Tampilan undangan terkunci di satu tema (ronce melati, ADR-007). Pemilik ingin t
   - Huruf dibatasi pada daftar `FONTS` di `themes.js`, ornamen pada `melati | sakura | mutiara`.
   - Gerbang baru `tests/themes.test.mjs` (CI job quality + pre-push, tanpa emulator): setiap template valid, kontras WCAG lulus (teks 4.5:1, tanda & di sampul 3:1), dan daftar `template` di `firestore.rules` sama persis dengan kunci `THEMES`.
 
+- K8 (tambahan 9 Des 2026). File *.js dan *.css disajikan dengan Cache-Control: no-cache (peramban selalu cek ETag ke Firebase Hosting), supaya modul ES lama dan baru tidak tercampur setelah deploy. Dengan max-age=3600, config.js lama + admin.js baru membuat dashboard kosong.
+
 ## Akibat
 - Menambah template = commit ke `themes.js` + daftar `template` di `firestore.rules` + uji, dalam satu commit. Langkahnya: `docs/runbook/TAMBAH-TEMA.md`.
 - Token warna di `style.css` menjadi variabel yang diisi tema; DESIGN-SPEC mencatat token per template.
