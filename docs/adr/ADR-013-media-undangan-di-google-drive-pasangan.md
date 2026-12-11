@@ -23,6 +23,7 @@ Pilihan yang ditimbang:
 - K6. **Video lewat YouTube.** Video tidak diunggah ke Drive (pemutar Drive tidak stabil untuk tamu banyak). Halaman tamu menampilkan gambar sampul dan baru memuat `youtube-nocookie.com/embed/{id}` setelah tamu menekan putar.
 - K7. **Musik mulai saat "Buka undangan".** Klik itu dihitung sebagai izin putar oleh browser. Tombol musik melayang untuk jeda/putar; musik dijeda saat tab disembunyikan dan saat video diputar.
 - K8. **Persiapan Google Cloud (sekali, oleh pemilik platform):** aktifkan Google Drive API di proyek `undangan-pernikahan-9dd88`, tambahkan cakupan `drive.file` di layar izin OAuth, isi tautan kebijakan privasi `/privasi`, lalu ubah status aplikasi ke *In production*. Sebelum itu, hanya akun uji di layar izin yang bisa mengunggah.
+- K9. **Halaman HTML tidak di-cache lama.** Bagian baru halaman tamu (`#galeri`, `#video`, tombol musik) ada di HTML, sedangkan JS selalu segar (`no-cache`). Semua respons Hosting (`source: "**"`) diberi `Cache-Control: no-cache` supaya HTML dan JS selalu sepasang; browser tetap memakai ETag sehingga yang diunduh ulang hanya berkas yang berubah. Sebelumnya HTML memakai bawaan Firebase `max-age=3600`.
 
 ## Akibat
 - Tidak ada biaya penyimpanan untuk platform. Kuota memakai Drive gratis pasangan (15 GB bersama Gmail).
