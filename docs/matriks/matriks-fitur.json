@@ -1,9 +1,9 @@
 {
  "meta": {
-  "gitRev": "02dcdc12",
-  "lastSyncAt": "2026-12-10T14:36:51Z",
+  "gitRev": "ba686589",
+  "lastSyncAt": "2026-12-11T02:36:39Z",
   "repo": "undangan-pernikahan",
-  "gitSubject": "feat(tema): pilihan animasi undangan (pembuka, efek jatuh, gulir, ornamen), refs ADR-011",
+  "gitSubject": "Merge pull request #5 from sitlas/track-animasi",
   "sumber": "docs/matriks/matriks-fitur.json + ADR-001…ADR-012",
   "jadwal": {
    "keterangan": "Belum aktif: sinkron terjadwal dinyalakan setelah repo GitHub tersambung (fitur 4.8)",
@@ -1044,6 +1044,106 @@
    "pic": "",
    "catatan": "Uji aturan ditulis di tests/rules.test.mjs (dijalankan di CI); uji sinkron parameter di tests/themes.test.mjs; UI diuji di Playwright dengan Firebase tiruan. Deploy belum terkonfirmasi.",
    "updatedAt": "2026-12-10T16:00:00Z"
+  },
+  {
+   "id": "1.7",
+   "modul": "Undangan — Halaman tamu",
+   "modulOrder": 0,
+   "order": 5,
+   "tahap": "Sebagian",
+   "rilis": "Belum",
+   "fitur": "Galeri foto",
+   "kriteria": "Kisi foto dari Google Drive pasangan (maks. 12, keterangan), penampil layar penuh dengan panah, geser, Esc; foto yang gagal dimuat dihilangkan",
+   "batas": "Hanya id Drive tersimpan; alamat tampil lh3 → thumbnail (tidak resmi, ADR-013 K4)",
+   "rute": "/u/{slug}#galeri",
+   "ref": "ADR-013",
+   "angka": "",
+   "status": {
+    "desain": "done",
+    "api": "done",
+    "fe": "done",
+    "be": "done",
+    "uji": "partial",
+    "prod": "todo"
+   },
+   "pic": "",
+   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (dijalankan di CI); uji parse/sanitasi di tests/themes.test.mjs; UI diuji di Playwright dengan Firebase & Google Drive tiruan. Deploy belum terkonfirmasi.",
+   "updatedAt": "2026-12-11T10:00:00Z"
+  },
+  {
+   "id": "1.8",
+   "modul": "Undangan — Halaman tamu",
+   "modulOrder": 0,
+   "order": 5,
+   "tahap": "Sebagian",
+   "rilis": "Belum",
+   "fitur": "Musik latar",
+   "kriteria": "Musik dari Google Drive mulai saat Buka undangan; tombol melayang putar/jeda; jeda saat tab disembunyikan atau video diputar; disembunyikan bila gagal",
+   "batas": "Hanya id Drive tersimpan; tidak diputar di mode lab (ADR-013 K7)",
+   "rute": "/u/{slug}",
+   "ref": "ADR-013",
+   "angka": "",
+   "status": {
+    "desain": "done",
+    "api": "done",
+    "fe": "done",
+    "be": "done",
+    "uji": "partial",
+    "prod": "todo"
+   },
+   "pic": "",
+   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (dijalankan di CI); uji parse/sanitasi di tests/themes.test.mjs; UI diuji di Playwright dengan Firebase & Google Drive tiruan. Deploy belum terkonfirmasi.",
+   "updatedAt": "2026-12-11T10:00:00Z"
+  },
+  {
+   "id": "1.9",
+   "modul": "Undangan — Halaman tamu",
+   "modulOrder": 0,
+   "order": 5,
+   "tahap": "Sebagian",
+   "rilis": "Belum",
+   "fitur": "Video YouTube",
+   "kriteria": "Sampul video + tombol putar; iframe youtube-nocookie baru dimuat setelah diklik",
+   "batas": "Hanya id YouTube 11 karakter (ADR-013 K6)",
+   "rute": "/u/{slug}#video",
+   "ref": "ADR-013",
+   "angka": "",
+   "status": {
+    "desain": "done",
+    "api": "done",
+    "fe": "done",
+    "be": "done",
+    "uji": "partial",
+    "prod": "todo"
+   },
+   "pic": "",
+   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (dijalankan di CI); uji parse/sanitasi di tests/themes.test.mjs; UI diuji di Playwright dengan Firebase & Google Drive tiruan. Deploy belum terkonfirmasi.",
+   "updatedAt": "2026-12-11T10:00:00Z"
+  },
+  {
+   "id": "6.9",
+   "modul": "Platform multi-pasangan",
+   "modulOrder": 5,
+   "order": 8,
+   "tahap": "Sebagian",
+   "rilis": "Belum",
+   "fitur": "Unggah media ke Google Drive pasangan",
+   "kriteria": "Tab Data: unggah foto (dikecilkan 1600 px) dan musik (≤15 MB) ke folder SaraInvitation – {slug} di Drive pasangan dengan izin drive.file, dibuka untuk siapa saja yang punya link; cadangan tempel link Drive; atur urutan & keterangan foto",
+   "batas": "Token hanya di memori tab; butuh Drive API + cakupan drive.file di layar izin OAuth (ADR-013 K8); /privasi",
+   "rute": "/admin#data · /privasi",
+   "ref": "ADR-013",
+   "angka": "",
+   "status": {
+    "desain": "done",
+    "api": "done",
+    "fe": "done",
+    "be": "na",
+    "uji": "partial",
+    "prod": "todo"
+   },
+   "pic": "",
+   "catatan": "UI dan alur unggah diuji di Playwright dengan Google Drive tiruan. Butuh langkah Google Cloud di runbook sebelum bisa dipakai. Deploy belum terkonfirmasi.",
+   "updatedAt": "2026-12-11T10:00:00Z"
   }
  ],
  "keputusan": [
@@ -1094,6 +1194,14 @@
    "menunggu": "DSI",
    "status": "terbuka",
    "updatedAt": "2026-12-09T06:00:00Z"
+  },
+  {
+   "id": "K-07",
+   "judul": "Aktifkan Google Drive API + cakupan drive.file di layar izin OAuth, lalu publish (ADR-013 K8)",
+   "menahan": "6.9",
+   "menunggu": "DSI",
+   "status": "terbuka",
+   "updatedAt": "2026-12-11T10:00:00Z"
   }
  ]
 }

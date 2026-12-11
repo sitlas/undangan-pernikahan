@@ -267,6 +267,21 @@ test("tema: pasangan boleh memilih animasi kustom yang terbit dan jenisnya cocok
   await assertFails(simpan({ jatuh: "k-tidak-ada" }));  // tidak ada
 });
 
+// ---------- Media di Google Drive & YouTube (ADR-013) ----------
+test("data: galeri, musik, dan video hanya berupa id yang valid", async () => {
+  await seed("andi-sinta", "active", "uid-andi");
+  const r = doc(andi(), "invitations", "andi-sinta");
+  const simpan = o => updateDoc(r, { data: data(o), updatedAt: serverTimestamp() });
+  const fid = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345";
+  await assertSucceeds(simpan({ gallery: [{ id: fid, caption: "Lamaran" }], music: { id: fid, name: "Lagu kami" }, video: "dQw4w9WgXcQ" }));
+  await assertSucceeds(simpan({ gallery: [] }));
+  await assertFails(simpan({ gallery: Array.from({ length: 13 }, () => ({ id: fid })) }));
+  await assertFails(simpan({ music: { id: "https://contoh.com/lagu.mp3" } }));
+  await assertFails(simpan({ music: { id: fid, url: "https://contoh.com" } }));
+  await assertFails(simpan({ video: "https://youtu.be/dQw4w9WgXcQ" }));
+  await assertFails(simpan({ gallery: "foto.jpg" }));
+});
+
 // ---------- RSVP ----------
 test("rsvp: tamu bisa kirim ke undangan active, tidak ke pending/suspended", async () => {
   await seed("aktif", "active");

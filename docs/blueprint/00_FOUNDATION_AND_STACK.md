@@ -12,13 +12,14 @@
 | Koneksi Firebase | `public/js/firebase.js` | Inisialisasi SDK; emulator otomatis di localhost |
 | Aturan | `firestore.rules` | Validasi & otorisasi (pengganti backend, ADR-001/002) |
 
-Modul tidak saling impor kecuali lewat `firebase.js`, `config.js`, `themes.js`, `ronce.js`, dan `editor.js`.
+Modul tidak saling impor kecuali lewat `firebase.js`, `config.js`, `themes.js`, `ronce.js`, `editor.js`, dan `media.js`. `drive.js` (unggah ke Google Drive, ADR-013) hanya dimuat dashboard saat pasangan mengunggah.
 
 ## Model data (ADR-009)
 
 ```
 invitations/{slug}                 ownerUid?, ownerEmail?, demo? (undangan contoh tanpa pemilik, ADR-010), status(pending|active|suspended),
-                                   data{bride,groom,order,opening,events[],timezoneLabel,maxPax,gifts[],giftAddress,closing,closingGreeting,waTemplate},
+                                   data{bride,groom,order,opening,events[],timezoneLabel,maxPax,gifts[],giftAddress,closing,closingGreeting,waTemplate,
+                                        gallery?[{id,caption}]≤12, music?{id,name}, video? (ADR-013: id Drive/YouTube saja)},
                                    theme{template, colors?{utama,aksen,latar}, anim?{pembuka,jatuh,gulir,ornamen} (ADR-011)}, createdAt, updatedAt, reviewedBy?, reviewedAt?
 animations/{k-…}                   kind(jatuh|pembuka|gulir), name, status(draft|terbit), params{…}, createdBy, createdAt, updatedBy, updatedAt (ADR-012)
 invitations/{slug}/rsvp/{auto | g_<guestId>}   name, attendance(hadir|tidak), pax, guestId?, note?, createdAt

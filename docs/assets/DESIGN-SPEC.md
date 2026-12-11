@@ -25,7 +25,7 @@ Template baru: rancang di dashboard > Lab tema, lalu ikuti `docs/runbook/TAMBAH-
 
 ## Komponen
 
-Sampul · Ronce melati (SVG dari kode) · Kartu acara · Hitung mundur · Formulir RSVP (pilihan hadir/tidak, jumlah) · Formulir ucapan + daftar · Kartu rekening + Salin · Kartu login admin · Ubin ringkasan · Tab · Tabel · Pil status · Toast.
+Sampul · Ronce melati (SVG dari kode) · Kartu acara · Hitung mundur · Formulir RSVP (pilihan hadir/tidak, jumlah) · Formulir ucapan + daftar · Galeri + penampil foto · Video (sampul, muat saat diputar) · Tombol musik melayang · Kartu rekening + Salin · Kartu login admin · Ubin ringkasan · Tab · Tabel · Pil status · Toast.
 
 ## State wajib
 
@@ -33,6 +33,8 @@ Sampul · Ronce melati (SVG dari kode) · Kartu acara · Hitung mundur · Formul
 |---|---|---|---|---|
 | RSVP | "Mengirim konfirmasi…" | — | "Konfirmasi belum terkirim. Periksa koneksi internet, lalu coba lagi." | Kartu terima kasih + Ubah jawaban (link personal) |
 | Ucapan | "Mengirim ucapan…" | "Belum ada ucapan. Jadilah yang pertama…" | "Ucapan belum bisa dimuat…" | "Ucapan terkirim…" |
+| Galeri/musik (ADR-013) | Gambar latar `--soft` | Bagian disembunyikan | Foto yang gagal dihilangkan; tombol musik disembunyikan | — |
+| Unggah ke Drive | "Mengunggah foto 1/3 ke Google Drive…" | "Belum ada musik latar." | Pesan Indonesia per sebab (izin ditutup, pop-up diblokir, Drive penuh, API belum aktif) | "… tersimpan di Google Drive Anda. Klik Simpan data undangan." |
 | Dashboard | — | Teks ajakan per tab | Banner "belum terdaftar sebagai admin" | Toast tindakan |
 
 ## Aturan
@@ -72,3 +74,11 @@ Warna efek jatuh mengikuti token tema (kelopak & kilau dari `--accent`, salju da
 ### Animasi buatan superadmin (ADR-012)
 
 Dibuat di Lab animasi `/super`, tampil di tab Tema pasangan di bawah "Dari pengelola". Hanya parameter berbatas (lihat ADR-012 K2), tidak ada CSS bebas. Bentuk efek jatuh: kelopak, hati, bintang, bulat, daun, kilau; warna ikut tema (aksen/utama) atau HEX khusus.
+
+## Galeri, musik & video (ADR-013)
+
+- Urutan bagian tamu: Pembuka · Mempelai · Acara · **Galeri** · **Video** · RSVP · Ucapan · Tanda kasih · Penutup. Bagian kosong tidak tampil.
+- Galeri: kisi 2 kolom, sudut `--radius − 4px`; bila jumlah foto ganjil, foto pertama melebar 16:10. Klik membuka penampil layar penuh (`<dialog>`): panah ‹ ›, tombol tutup, geser kiri/kanan di HP, tombol panah keyboard, Esc, klik di luar foto. Fokus ke tombol tutup saat dibuka.
+- Video: rasio 16:9, gambar sampul YouTube + tombol putar warna aksen; iframe `youtube-nocookie` baru dimuat setelah diklik.
+- Musik: tombol bulat 48 px di kanan bawah, muncul setelah sampul dibuka. Menyala = latar utama; dijeda = garis tepi + garis miring. Ikon berputar pelan saat menyala (diam bila gerak minimal). Naik 52 px bila ada pil pratinjau.
+- Dashboard: bagian "Galeri, musik & video" di tab Data, di atas Tanda kasih. Kisi foto dengan keterangan, ← → Hapus; tombol unggah utama + kolom tempel link sebagai cadangan.

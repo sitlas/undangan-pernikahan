@@ -106,3 +106,36 @@ test("animasi kustom: parameter dibersihkan, id k-… dikenali", () => {
   assert.equal(resolveAnim({ pembuka: "k-hati" }, custom).pembuka, "fade", "jenis tidak cocok → bawaan");
   assert.equal(resolveAnim({ jatuh: "k-hilang" }, custom).jatuh, "tanpa", "dokumen tidak ada → bawaan");
 });
+
+// ---------- Media Drive & YouTube (ADR-013) ----------
+import { parseDriveId, parseYouTubeId, cleanMedia, driveImageUrls, MAX_FOTO } from "../public/js/media.js";
+
+test("media: link Drive & YouTube dikenali, selain itu ditolak", () => {
+  const id = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345";
+  for (const link of [id, `https://drive.google.com/file/d/${id}/view?usp=sharing`, `https://drive.google.com/open?id=${id}`,
+    `https://drive.google.com/uc?export=download&id=${id}`, `https://docs.google.com/file/d/${id}/edit`])
+    assert.equal(parseDriveId(link), id, link);
+  assert.equal(parseDriveId("https://contoh.com/foto.jpg"), "");
+  for (const link of ["dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3",
+    "https://youtube.com/shorts/dQw4w9WgXcQ", "https://www.youtube.com/live/dQw4w9WgXcQ?si=x", "https://www.youtube.com/embed/dQw4w9WgXcQ"])
+    assert.equal(parseYouTubeId(link), "dQw4w9WgXcQ", link);
+  assert.equal(parseYouTubeId("https://vimeo.com/123"), "");
+  assert.deepEqual(driveImageUrls("bukan id"), []);
+});
+
+test("media: dokumen dibersihkan sebelum ditampilkan", () => {
+  const id = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345";
+  const m = cleanMedia({ gallery: [{ id }, { id: "x" }, null, ...Array.from({ length: 20 }, () => ({ id, caption: 5 }))],
+    music: { id: "javascript:alert(1)" }, video: "<script>" });
+  assert.equal(m.gallery.length, MAX_FOTO);
+  assert.ok(m.gallery.every(g => g.id === id && typeof g.caption === "string"));
+  assert.equal(m.music, null);
+  assert.equal(m.video, "");
+});
+
+test("firestore.rules memakai pola id media yang sama dengan media.js", () => {
+  const rules = readFileSync("firestore.rules", "utf8");
+  assert.ok(rules.includes("w.music.id.matches('^[A-Za-z0-9_-]{20,80}$')"), "pola id Drive");
+  assert.ok(rules.includes("w.video.matches('^[A-Za-z0-9_-]{11}$')"), "pola id YouTube");
+  assert.ok(rules.includes(`w.gallery.size() <= ${MAX_FOTO}`), "batas jumlah foto");
+});
