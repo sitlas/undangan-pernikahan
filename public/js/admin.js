@@ -433,7 +433,7 @@ $$("[data-export]").forEach(b => b.addEventListener("click", () => {
 
 /* ---------- Data undangan (ADR-009 K1) ---------- */
 function renderEditor() {
-  editorRead = buildEditor($("#data-form"), W);
+  editorRead = buildEditor($("#data-form"), W, { slug: SLUG, onChange: () => { dataDirty = true; } });
 }
 $("#data-form").addEventListener("input", () => { dataDirty = true; });
 $("#data-form").addEventListener("click", e => { if (e.target.closest("button")) dataDirty = true; });

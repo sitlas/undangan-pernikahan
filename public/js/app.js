@@ -3,6 +3,7 @@ import { wedding as SAMPLE } from "./config.js";
 import { THEMES, DEFAULT_THEME, resolveTheme, resolveCustom, applyTheme, decodeLab } from "./themes.js";
 import { resolveAnim, decodeAnim, applyAnim, isKustomId } from "./anim.js";
 import { drawRonce } from "./ronce.js";
+import { cleanMedia, driveImageUrls, driveAudioUrls, youTubeEmbed, youTubeThumb } from "./media.js";
 import {
   collection, doc, addDoc, setDoc, getDoc, serverTimestamp,
   query, orderBy, limit, onSnapshot
@@ -474,4 +475,122 @@ if (W.gifts?.length) {
     $("#gift-address").textContent = `Kirim kado ke: ${W.giftAddress}`;
     $("#gift-address").hidden = false;
   }
+}
+
+/* ---------- Galeri, video, musik (ADR-013) ---------- */
+const M = cleanMedia(W);
+
+// Gambar Drive: coba alamat berikutnya bila gagal; bila semua gagal, onFail().
+function driveImg(img, id, width, onFail) {
+  const urls = driveImageUrls(id, width);
+  let i = 0;
+  img.referrerPolicy = "no-referrer";
+  img.onerror = () => { if (++i < urls.length) img.src = urls[i]; else onFail?.(); };
+  img.src = urls[0];
+}
+
+if (M.gallery.length) {
+  $("#galeri").hidden = false;
+  const list = $("#gallery");
+  const shown = () => $$("li", list).map(li => M.gallery[+li.dataset.i]);
+  M.gallery.forEach((g, i) => {
+    const img = el("img", { alt: g.caption || `Foto ${i + 1}`, loading: "lazy", decoding: "async" });
+    const li = el("li", {}, el("button", { type: "button", className: "gallery-item" }, img));
+    li.dataset.i = i;
+    li.firstChild.setAttribute("aria-label", g.caption ? `Lihat foto: ${g.caption}` : `Lihat foto ${i + 1}`);
+    driveImg(img, g.id, 600, () => { li.remove(); if (!list.children.length) $("#galeri").hidden = true; });
+    li.firstChild.addEventListener("click", () => openLightbox(shown().indexOf(g)));
+    list.append(li);
+  });
+
+  const lb = $("#lightbox");
+  let at = 0;
+  function showAt(n) {
+    const items = shown();
+    if (!items.length) return lb.close();
+    at = (n + items.length) % items.length;
+    const g = items[at];
+    const img = $("#lb-img");
+    img.alt = g.caption || `Foto ${at + 1}`;
+    driveImg(img, g.id, 1600, () => { img.alt = "Foto belum bisa dimuat."; });
+    $("#lb-cap").textContent = g.caption;
+    $("#lb-cap").hidden = !g.caption;
+    $("#lb-count").textContent = `${at + 1} / ${items.length}`;
+    const many = items.length > 1;
+    $("#lb-prev").hidden = !many; $("#lb-next").hidden = !many;
+  }
+  function openLightbox(n) {
+    showAt(n);
+    if (typeof lb.showModal === "function") lb.showModal(); else lb.setAttribute("open", "");
+    $("#lb-close").focus();
+  }
+  $("#lb-prev").addEventListener("click", () => showAt(at - 1));
+  $("#lb-next").addEventListener("click", () => showAt(at + 1));
+  $("#lb-close").addEventListener("click", () => lb.close());
+  lb.addEventListener("click", e => { if (e.target === lb) lb.close(); });  // klik di luar foto
+  lb.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") showAt(at - 1);
+    if (e.key === "ArrowRight") showAt(at + 1);
+  });
+  let x0 = null;
+  lb.addEventListener("pointerdown", e => { x0 = e.clientX; });
+  lb.addEventListener("pointerup", e => {
+    if (x0 == null) return;
+    const dx = e.clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) showAt(at + (dx < 0 ? 1 : -1));
+  });
+}
+
+const music = $("#music");
+const musicBtn = $("#music-btn");
+function setMusicUi(playing) {
+  musicBtn.setAttribute("aria-pressed", String(playing));
+  musicBtn.classList.toggle("playing", playing);
+  $("#music-label").textContent = playing ? "Hentikan musik" : "Putar musik";
+}
+function pauseMusic() { if (!music.paused) music.pause(); }
+
+if (M.video) {
+  $("#video").hidden = false;
+  const box = $("#video-box");
+  const play = el("button", { type: "button", className: "video-play" },
+    el("img", { src: youTubeThumb(M.video), alt: "", loading: "lazy", referrerPolicy: "no-referrer" }),
+    el("span", { className: "video-icon", ariaHidden: "true" })
+  );
+  play.setAttribute("aria-label", "Putar video");
+  // Pemutar YouTube baru dimuat setelah tamu menekan putar: halaman tetap ringan
+  // dan tidak ada cookie pihak ketiga sebelum itu.
+  play.addEventListener("click", () => {
+    pauseMusic();
+    const f = el("iframe", {
+      src: youTubeEmbed(M.video), title: "Video pernikahan", allowFullscreen: true,
+      referrerPolicy: "strict-origin-when-cross-origin"
+    });
+    f.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+    box.replaceChildren(f);
+  });
+  box.append(play);
+}
+
+if (M.music && !labMode) {
+  const urls = driveAudioUrls(M.music.id);
+  urls.forEach(u => music.append(el("source", { src: u })));
+  // Semua sumber gagal → sembunyikan tombol; undangan tetap jalan tanpa musik.
+  music.lastElementChild.addEventListener("error", () => { musicBtn.hidden = true; setMusicUi(false); });
+  musicBtn.title = M.music.name ? `Musik: ${M.music.name}` : "Musik";
+  music.addEventListener("play", () => setMusicUi(true));
+  music.addEventListener("pause", () => setMusicUi(false));
+  musicBtn.addEventListener("click", () => { music.paused ? music.play().catch(() => {}) : music.pause(); });
+  // Musik mulai saat tamu membuka undangan (klik = izin putar dari browser).
+  $("#open-btn").addEventListener("click", () => {
+    musicBtn.hidden = false;
+    music.play().catch(() => setMusicUi(false));
+  });
+  if ($("#cover").classList.contains("opened")) musicBtn.hidden = false;
+  // Jeda saat tab disembunyikan, lanjut saat kembali (bila tadi sedang diputar).
+  let resume = false;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { resume = !music.paused; pauseMusic(); }
+    else if (resume) { resume = false; music.play().catch(() => {}); }
+  });
 }

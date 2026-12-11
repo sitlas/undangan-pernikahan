@@ -134,17 +134,25 @@ service cloud.firestore {
     }
 
     // Isi undangan: bentuk sama dengan objek `wedding` di config.js.
+    // Media (ADR-013): galeri & musik hanya id berkas Google Drive, video hanya id YouTube.
     function validData(w) {
       return w is map
         && w.keys().hasAll(['bride', 'groom', 'events'])
         && w.keys().hasOnly(['bride', 'groom', 'order', 'opening', 'events', 'timezoneLabel', 'maxPax',
-                             'gifts', 'giftAddress', 'closing', 'closingGreeting', 'waTemplate'])
+                             'gifts', 'giftAddress', 'closing', 'closingGreeting', 'waTemplate',
+                             'gallery', 'music', 'video'])
         && w.bride is map && isText(w.bride.nick, 1, 30)
         && w.groom is map && isText(w.groom.nick, 1, 30)
         && w.events is list && w.events.size() >= 1 && w.events.size() <= 6
         && (!('gifts' in w) || (w.gifts is list && w.gifts.size() <= 5))
         && (!('maxPax' in w) || (w.maxPax is int && w.maxPax >= 1 && w.maxPax <= 10))
-        && (!('waTemplate' in w) || isText(w.waTemplate, 0, 1500));
+        && (!('waTemplate' in w) || isText(w.waTemplate, 0, 1500))
+        && (!('gallery' in w) || (w.gallery is list && w.gallery.size() <= 12))
+        && (!('music' in w) || (w.music is map
+              && w.music.keys().hasOnly(['id', 'name'])
+              && w.music.id is string && w.music.id.matches('^[A-Za-z0-9_-]{20,80}$')
+              && (!('name' in w.music) || isText(w.music.name, 0, 100))))
+        && (!('video' in w) || (w.video is string && w.video.matches('^[A-Za-z0-9_-]{11}$')));
     }
 
     function validSlug(slug) {

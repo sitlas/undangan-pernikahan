@@ -232,3 +232,26 @@ td.actions .btn { margin-left: 6px; }
 .anim-bool input { width: 18px; height: 18px; accent-color: var(--primary); }
 .anim-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .link-btn.danger { color: #a3361f; }
+
+/* Galeri, musik & video di editor (ADR-013) */
+.ed-sub { margin: 8px 0 0; font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+.media-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.media-grid:empty { display: none; }
+.media-item { display: grid; gap: 6px; min-width: 0; }
+.media-thumb { aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #eef2ea; border: 1px solid var(--line); display: grid; place-items: center; }
+.media-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.media-broken { padding: 10px; font-size: 12px; color: #a3361f; text-align: center; }
+.media-item input { font: 400 13px var(--f-body); padding: 7px 9px; border: 1.5px solid var(--line); border-radius: 8px; background: #fff; width: 100%; min-width: 0; }
+.media-tools { display: flex; gap: 4px; }
+.media-btn {
+  appearance: none; border: 1px solid var(--line); background: #fff; border-radius: 8px; min-height: 34px; padding: 0 10px;
+  font: 600 13px var(--f-body); color: var(--ink); cursor: pointer;
+}
+.media-btn:last-child { margin-left: auto; color: #a3361f; }
+.media-btn:hover:not([disabled]) { background: #f3f6f0; }
+.media-btn[disabled] { opacity: .4; cursor: default; }
+.media-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.media-row input[type="url"] { flex: 1 1 240px; min-width: 0; font: 400 14px var(--f-body); padding: 9px 11px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; }
+.media-music { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere; }
+.media-video:empty { display: none; }
+.media-video img { width: min(320px, 100%); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; display: block; }

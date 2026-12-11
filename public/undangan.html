@@ -66,6 +66,16 @@
         </div>
       </section>
 
+      <section id="galeri" class="reveal" hidden>
+        <h2 class="sec-title">Galeri</h2>
+        <ul class="gallery" id="gallery"></ul>
+      </section>
+
+      <section id="video" class="reveal" hidden>
+        <h2 class="sec-title">Video</h2>
+        <div class="video-box" id="video-box"></div>
+      </section>
+
       <section id="rsvp" class="reveal">
         <h2 class="sec-title">Konfirmasi kehadiran</h2>
         <p class="muted">Bantu kami menyiapkan tempat dan hidangan dengan mengisi konfirmasi di bawah.</p>
@@ -130,6 +140,24 @@
       </section>
     </main>
   </div>
+
+  <!-- Musik latar & penampil foto (ADR-013) -->
+  <button class="music-btn" id="music-btn" type="button" aria-pressed="false" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    <span class="sr-only" id="music-label">Putar musik</span>
+  </button>
+  <audio id="music" preload="none" loop hidden></audio>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Foto">
+    <figure>
+      <img id="lb-img" alt="">
+      <figcaption id="lb-cap"></figcaption>
+    </figure>
+    <button class="lb-btn lb-prev" type="button" id="lb-prev" aria-label="Foto sebelumnya">&#8249;</button>
+    <button class="lb-btn lb-next" type="button" id="lb-next" aria-label="Foto berikutnya">&#8250;</button>
+    <button class="lb-btn lb-close" type="button" id="lb-close" aria-label="Tutup">&#215;</button>
+    <p class="lb-count" id="lb-count" aria-live="polite"></p>
+  </dialog>
 
   <!-- Undangan tidak ditemukan / belum aktif (ADR-009) -->
   <main class="notice" id="notice" hidden>

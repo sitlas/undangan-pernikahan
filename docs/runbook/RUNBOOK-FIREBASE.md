@@ -27,6 +27,19 @@ Superadmin saat ini (ADR-010 K3): `sitlaswb@gmail.com`, `dataserver.bgr@gmail.co
 3. **Simpan draf** untuk dicoba dulu (tidak terlihat pasangan), atau **Simpan & terbitkan** supaya langsung muncul di tab Tema pasangan.
 4. **Tarik ke draf** / **Hapus** bila bermasalah: undangan yang memakainya otomatis kembali ke animasi bawaan.
 
+## Menyalakan unggah ke Google Drive (sekali, ADR-013)
+Dilakukan pemilik platform di Google Cloud Console, proyek `undangan-pernikahan-9dd88`:
+1. **APIs & Services → Library → Google Drive API → Enable.**
+2. **Google Auth Platform → Data access → Add or remove scopes →** centang `.../auth/drive.file` → Save.
+3. **Branding:** isi Application home page `https://undangan-pernikahan-9dd88.web.app/` dan Privacy policy `https://undangan-pernikahan-9dd88.web.app/privasi`; domain resmi `undangan-pernikahan-9dd88.web.app`; email dukungan.
+4. **Audience → Publish app** (status *In production*). Selama masih *Testing*, hanya akun di daftar Test users yang bisa memberi izin Drive. `drive.file` tidak sensitif, jadi tidak perlu audit keamanan; Google mungkin meminta verifikasi merek (nama + logo) bila logo diunggah.
+5. Uji: masuk `/admin` dengan akun pasangan → tab Data → Unggah foto. Bila muncul "Google Drive API belum diaktifkan", ulangi langkah 1.
+
+## Foto atau musik tidak tampil di undangan (ADR-013)
+1. Buka berkasnya di Google Drive pasangan → Bagikan → pastikan "Siapa saja yang memiliki link" = Pelihat.
+2. Berkas yang dihapus dari Drive tidak bisa dipulihkan dari platform; unggah ulang dari dashboard.
+3. Bila semua undangan kehilangan foto bersamaan, kemungkinan alamat Drive berubah (ADR-013 K4): perbaiki `driveImageUrls`/`driveAudioUrls` di `public/js/media.js`. Data tidak perlu diubah.
+
 ## Tema tampil salah atau rusak
 1. Dashboard pasangan tab Tema → pilih Ronce Melati → klik Bawaan di semua warna → Simpan.
 2. Tamu yang masih melihat tema lama cukup memuat ulang (tema tersimpan di perangkat lalu diperbarui dari dokumen undangan).

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kebijakan privasi — SaraInvitation</title>
+  <meta name="description" content="Data apa yang dipakai SaraInvitation, termasuk akses Google Drive untuk galeri dan musik undangan.">
+  <meta name="theme-color" content="#b9cddb">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/platform.css">
+  <style>
+    .doc { max-width: 720px; padding-block: 24px 72px; }
+    .doc h1 { font: 600 clamp(36px, 7vw, 52px)/1.05 var(--sa-display); margin: 8px 0 6px; }
+    .doc h2 { font: 600 26px/1.2 var(--sa-display); margin: 40px 0 8px; }
+    .doc p, .doc li { color: var(--sa-body); }
+    .doc ul { padding-left: 20px; }
+    .doc .upd { color: var(--sa-muted); font-size: 14px; margin: 0; }
+  </style>
+</head>
+<body class="pf">
+  <nav class="pf-nav wrap" aria-label="Utama">
+    <a class="pf-brand" href="/">Sara<i>Invitation</i></a>
+  </nav>
+
+  <main class="doc wrap">
+    <h1>Kebijakan privasi</h1>
+    <p class="upd">Berlaku sejak 11 Desember 2026</p>
+
+    <p>SaraInvitation adalah layanan undangan pernikahan digital. Halaman ini menjelaskan data yang kami pakai, untuk apa, dan cara menghapusnya.</p>
+
+    <h2>Akun pasangan dan pengelola</h2>
+    <p>Pasangan masuk dengan akun Google. Kami menerima nama, alamat email, dan foto profil dari Google, hanya untuk mengenali pemilik undangan dan membatasi siapa yang boleh mengubahnya.</p>
+
+    <h2>Isi undangan</h2>
+    <p>Nama mempelai, nama orang tua, jadwal acara, alamat, rekening tanda kasih, daftar tamu, dan pilihan tema disimpan di Google Firebase (Firestore) atas nama undangan tersebut. Isi ini tampil untuk siapa saja yang membuka link undangan.</p>
+
+    <h2>Data tamu</h2>
+    <p>Tamu tidak perlu masuk. Bila tamu mengisi konfirmasi kehadiran atau ucapan, kami menyimpan nama, jawaban kehadiran, jumlah orang, dan isi ucapan. Ucapan tampil di halaman undangan; konfirmasi kehadiran hanya dilihat pasangan pemilik undangan dan pengelola.</p>
+
+    <h2>Google Drive (galeri foto dan musik)</h2>
+    <p>Bila pasangan mengunggah foto atau musik dari dashboard, SaraInvitation meminta izin Google Drive dengan cakupan <code>drive.file</code>. Artinya:</p>
+    <ul>
+      <li>Berkas disimpan di Google Drive milik pasangan sendiri, di folder "SaraInvitation – nama-undangan", dan memakai kuota Drive pasangan.</li>
+      <li>SaraInvitation hanya bisa melihat dan mengubah berkas yang diunggah lewat SaraInvitation. Berkas lain di Drive Anda tidak bisa dibaca.</li>
+      <li>Setiap berkas yang diunggah dibuka untuk "siapa saja yang memiliki link" supaya tamu bisa melihat foto dan mendengar musik di undangan.</li>
+      <li>Kami hanya menyimpan id berkas di data undangan. Isi berkas tidak disalin ke server kami.</li>
+      <li>Token akses dari Google hanya disimpan di memori browser selama sesi dashboard terbuka dan tidak dikirim ke server kami.</li>
+    </ul>
+    <p>Penggunaan data yang diterima dari Google API mengikuti <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Kebijakan Data Pengguna Layanan Google API</a>, termasuk persyaratan Penggunaan Terbatas (Limited Use).</p>
+    <p>Anda bisa mencabut izin kapan saja di <a href="https://myaccount.google.com/permissions" rel="noopener">pengaturan akun Google</a>. Foto dan musik yang sudah diunggah tetap ada di Drive Anda sampai Anda menghapusnya; setelah dihapus, berkas itu tidak lagi tampil di undangan.</p>
+
+    <h2>Video</h2>
+    <p>Video diputar dari YouTube (youtube-nocookie.com) dan baru dimuat setelah tamu menekan tombol putar.</p>
+
+    <h2>Yang tidak kami lakukan</h2>
+    <ul>
+      <li>Kami tidak menjual data dan tidak memakainya untuk iklan.</li>
+      <li>Kami tidak memakai data Google Drive untuk melatih model AI atau untuk keperluan lain di luar menampilkan undangan.</li>
+    </ul>
+
+    <h2>Menghapus data</h2>
+    <p>Pasangan bisa menghapus isi undangan, tamu, dan ucapan dari dashboard. Untuk menghapus seluruh undangan beserta datanya, hubungi pengelola SaraInvitation lewat pasangan atau kontak dukungan yang tercantum di layar izin Google.</p>
+  </main>
+
+  <footer class="pf-foot">
+    <div class="wrap">
+      <span><b class="pf-brand-sm">SaraInvitation</b> · Undangan pernikahan digital</span>
+      <a href="/">Beranda</a>
+    </div>
+  </footer>
+</body>
+</html>
