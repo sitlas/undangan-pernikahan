@@ -27,7 +27,7 @@ Presedensi: kode (`firestore.rules`, `firebase.json`, `public/js/config.js`) →
 1. Branch `iter-N` atau `track-<nama>` dari `main`.
 2. Kode → uji → `docs/matriks/matriks-fitur.json` (+ ADR bila ada keputusan).
 3. `npm run matriks` (validasi + meta git) → commit Conventional Commits + `refs ADR-NNN`.
-4. Push (gerbang pre-push) → PR → CI hijau + pratinjau → merge ke `main` → CI deploy.
+4. Push (gerbang pre-push) → PR → CI hijau + pratinjau → merge ke `main` → CI deploy. Jangan push langsung ke `main`; GitHub tidak menahannya (ADR-014, sama dengan KMxLMS).
 5. Cek web.app → ubah `prod` di matriks jadi `done` → commit.
 
 ## Harness `.claude/`
