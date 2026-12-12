@@ -40,6 +40,11 @@ Dilakukan pemilik platform di Google Cloud Console, proyek `undangan-pernikahan-
 2. Berkas yang dihapus dari Drive tidak bisa dipulihkan dari platform; unggah ulang dari dashboard.
 3. Bila semua undangan kehilangan foto bersamaan, kemungkinan alamat Drive berubah (ADR-013 K4): perbaiki `driveImageUrls`/`driveAudioUrls` di `public/js/media.js`. Data tidak perlu diubah.
 
+## Fitur baru belum tampil setelah deploy
+1. Sejak ADR-013 K9 semua halaman dikirim `Cache-Control: no-cache`; muat ulang biasa sudah cukup.
+2. Bila masih lama, cek CI deploy di GitHub Actions sudah hijau, lalu buka halaman di jendela penyamaran.
+3. Galeri, video, dan tombol musik memang tersembunyi sampai pasangan menambah media dan menyimpan data undangan.
+
 ## Tema tampil salah atau rusak
 1. Dashboard pasangan tab Tema → pilih Ronce Melati → klik Bawaan di semua warna → Simpan.
 2. Tamu yang masih melihat tema lama cukup memuat ulang (tema tersimpan di perangkat lalu diperbarui dari dokumen undangan).
