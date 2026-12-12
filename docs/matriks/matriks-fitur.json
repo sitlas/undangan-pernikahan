@@ -1,9 +1,9 @@
 {
  "meta": {
-  "gitRev": "a90cff93",
-  "lastSyncAt": "2026-12-12T11:40:14Z",
+  "gitRev": "1713465a",
+  "lastSyncAt": "2026-12-12T11:40:40Z",
   "repo": "undangan-pernikahan",
-  "gitSubject": "Merge pull request #10 from sitlas/track-super-biru",
+  "gitSubject": "chore(matriks): tema biru konsol superadmin terkonfirmasi di produksi, refs ADR-010",
   "sumber": "docs/matriks/matriks-fitur.json + ADR-001…ADR-012",
   "jadwal": {
    "keterangan": "Belum aktif: sinkron terjadwal dinyalakan setelah repo GitHub tersambung (fitur 4.8)",
@@ -917,7 +917,7 @@
     "prod": "todo"
    },
    "pic": "",
-   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (dijalankan di CI). UI diuji di Playwright dengan Firebase tiruan. Deploy belum terkonfirmasi.",
+   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (dijalankan di CI). UI diuji di Playwright dengan Firebase tiruan. Deploy belum terkonfirmasi. 12 Des: konsol bertema Sutra Biru (biru platform), terdeploy CI run 48969666234 dan dicek di web.app (admin.css memuat body.super-page).",
    "updatedAt": "2026-12-10T13:30:00Z"
   },
   {
