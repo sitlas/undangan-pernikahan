@@ -1,9 +1,9 @@
 {
  "meta": {
-  "gitRev": "f67368bf",
-  "lastSyncAt": "2026-12-11T06:59:10Z",
+  "gitRev": "6b88b769",
+  "lastSyncAt": "2026-12-12T11:33:42Z",
   "repo": "undangan-pernikahan",
-  "gitSubject": "Merge pull request #6 from sitlas/track-media",
+  "gitSubject": "Merge pull request #7 from sitlas/track-matriks-prod",
   "sumber": "docs/matriks/matriks-fitur.json + ADR-001…ADR-012",
   "jadwal": {
    "keterangan": "Belum aktif: sinkron terjadwal dinyalakan setelah repo GitHub tersambung (fitur 4.8)",
@@ -917,7 +917,7 @@
     "prod": "todo"
    },
    "pic": "",
-   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (dijalankan di CI). UI diuji di Playwright dengan Firebase tiruan. Deploy belum terkonfirmasi.",
+   "catatan": "Uji aturan ditulis di tests/rules.test.mjs (dijalankan di CI). UI diuji di Playwright dengan Firebase tiruan. Deploy belum terkonfirmasi. 12 Des: konsol bertema Sutra Biru (biru platform), deploy belum terkonfirmasi.",
    "updatedAt": "2026-12-10T13:30:00Z"
   },
   {

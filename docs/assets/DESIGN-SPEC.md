@@ -46,7 +46,7 @@ Sampul · Ronce melati (SVG dari kode) · Kartu acara · Hitung mundur · Formul
 
 ## Halaman platform SaraInvitation (ADR-010)
 
-Berlaku untuk `/` dan layar masuk `/admin`, `/super`; tidak untuk halaman undangan pasangan.
+Berlaku untuk `/`, layar masuk `/admin` dan `/super`, serta seluruh konsol superadmin `/super` (token tema di `body.super-page`); tidak untuk dashboard pasangan dan halaman undangan pasangan.
 
 | Token | Nilai |
 |---|---|
