@@ -1,9 +1,9 @@
 {
  "meta": {
-  "gitRev": "d2d5f651",
-  "lastSyncAt": "2026-12-12T11:36:35Z",
+  "gitRev": "a90cff93",
+  "lastSyncAt": "2026-12-12T11:40:14Z",
   "repo": "undangan-pernikahan",
-  "gitSubject": "feat(super): konsol superadmin bertema Sutra Biru, refs ADR-010",
+  "gitSubject": "Merge pull request #10 from sitlas/track-super-biru",
   "sumber": "docs/matriks/matriks-fitur.json + ADR-001…ADR-012",
   "jadwal": {
    "keterangan": "Belum aktif: sinkron terjadwal dinyalakan setelah repo GitHub tersambung (fitur 4.8)",
