@@ -255,3 +255,25 @@ td.actions .btn { margin-left: 6px; }
 .media-music { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere; }
 .media-video:empty { display: none; }
 .media-video img { width: min(320px, 100%); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; display: block; }
+
+/* Konsol superadmin bertema Sutra Biru: palet halaman platform (DESIGN-SPEC, ADR-010) dipakai
+   juga di dalam /super. Hanya body.super-page; dashboard pasangan & undangan tidak berubah. */
+body.super-page {
+  --bg: #f4f7fa;
+  --soft: #e3ebf1;
+  --primary: #233a4d;
+  --primary-dark: #1c2b38;
+  --ink: #1c2b38;
+  --muted: #556777;
+  --accent: #3d6a8c;
+  --accent-ink: #fff;
+  --line: #cfdae3;
+  background: #f4f7fa;
+  color: #1c2b38;
+}
+.super-page .adm-title { font-family: "Cormorant Garamond", "Times New Roman", serif; font-weight: 600; }
+.super-page .topbar { padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.super-page .stats b { color: var(--accent); }
+.super-page th { background: #eef3f7; }
+.super-page .lab-screen { background: #e3ebf1; }
+.super-page .lab-steps pre { background: #1c2b38; color: #e3ebf1; }
