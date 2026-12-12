@@ -1,9 +1,9 @@
 {
  "meta": {
-  "gitRev": "f67368bf",
-  "lastSyncAt": "2026-12-11T06:59:10Z",
+  "gitRev": "0dbf7f78",
+  "lastSyncAt": "2026-12-12T11:17:36Z",
   "repo": "undangan-pernikahan",
-  "gitSubject": "Merge pull request #6 from sitlas/track-media",
+  "gitSubject": "Merge pull request #8 from sitlas/track-cache-html",
   "sumber": "docs/matriks/matriks-fitur.json + ADR-001…ADR-012",
   "jadwal": {
    "keterangan": "Belum aktif: sinkron terjadwal dinyalakan setelah repo GitHub tersambung (fitur 4.8)",

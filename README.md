@@ -40,7 +40,7 @@ npm run serve                # emulator Auth + Firestore + Hosting → http://lo
 npm test                     # uji aturan Firestore (butuh Java 11+)
 ```
 
-`npm run hooks:install` bukan opsional. Branch protection tidak tersedia di repo private pada plan Free, jadi hook `pre-push` adalah satu-satunya lapisan yang menolak push merah dari laptop. Ia memvalidasi matriks fitur & rujukan ADR, memeriksa sintaks JavaScript, dan memindai kunci rahasia (± 1 detik). Uji aturan Firestore tetap urusan CI.
+`npm run hooks:install` bukan opsional. Mengikuti KMxLMS (automation-gate #8, ADR-014), repo ini tidak memakai branch protection di GitHub, jadi hook `pre-push` adalah satu-satunya lapisan yang menolak push merah dari laptop. Ia memvalidasi matriks fitur & rujukan ADR, memeriksa sintaks JavaScript, dan memindai kunci rahasia (± 1 detik). Uji aturan Firestore tetap urusan CI.
 
 Dibuka dari `localhost`, halaman otomatis memakai emulator — data uji tidak pernah masuk ke Firestore produksi.
 
