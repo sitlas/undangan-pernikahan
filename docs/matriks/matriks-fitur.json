@@ -1,9 +1,9 @@
 {
  "meta": {
-  "gitRev": "1713465a",
-  "lastSyncAt": "2026-12-12T11:40:40Z",
+  "gitRev": "50b063a7",
+  "lastSyncAt": "2026-12-24T08:07:11Z",
   "repo": "undangan-pernikahan",
-  "gitSubject": "chore(matriks): tema biru konsol superadmin terkonfirmasi di produksi, refs ADR-010",
+  "gitSubject": "Merge pull request #11 from sitlas/track-matriks-super-biru",
   "sumber": "docs/matriks/matriks-fitur.json + ADR-001…ADR-012",
   "jadwal": {
    "keterangan": "Belum aktif: sinkron terjadwal dinyalakan setelah repo GitHub tersambung (fitur 4.8)",
@@ -1144,6 +1144,31 @@
    "pic": "",
    "catatan": "UI dan alur unggah diuji di Playwright dengan Google Drive tiruan. Butuh langkah Google Cloud di runbook sebelum bisa dipakai. Berkas live di web.app (CI #17, dicek 11 Des 2026). Pemilik melaporkan langkah Google Cloud selesai; menunggu uji unggah pertama dengan akun asli (K-07).",
    "updatedAt": "2026-12-11T12:00:00Z"
+  },
+  {
+   "id": "5.8",
+   "modul": "Tema undangan",
+   "modulOrder": 4,
+   "order": 7,
+   "tahap": "Sebagian",
+   "rilis": "Belum",
+   "fitur": "Tema Lukisan Taman (mesin lukisan bergerak)",
+   "kriteria": "Template lukisan-taman di tab Tema; /u/{slug} pindah ke /l/{slug} bila temanya lukisan (dan kembali bila bukan); isi dari invitations/{slug}.data (mempelai, 2 acara, rekening, penutup, maxPax, musik Drive); data.lukisan opsional (gambar Drive, kamera, tulisan tema); RSVP & ucapan ke subkoleksi undangan; layar memuat & pesan tidak ditemukan/belum aktif; isi terakhir disimpan di perangkat",
+   "batas": "Mesin disalin dari motion-web b0314e0; data.lukisan belum ada formulirnya (isi lewat Firebase Console); tanpa bingkai foto/ucapan suara/Sheet; lukisan bawaan menggambarkan Sitlas & Erwan (K-08)",
+   "rute": "/l/{slug} · /u/{slug} · /admin#tema",
+   "ref": "ADR-015",
+   "angka": "",
+   "status": {
+    "desain": "done",
+    "api": "done",
+    "fe": "done",
+    "be": "na",
+    "uji": "partial",
+    "prod": "todo"
+   },
+   "pic": "",
+   "catatan": "tests/lukisan.test.mjs lulus lokal; uji aturan data.lukisan & template baru ditambah di tests/rules.test.mjs (menunggu CI, emulator tidak bisa diunduh di lingkungan kerja). Halaman /l/ dan tab Tema diuji di Playwright dengan Firestore tiruan (HP 390 px & laptop 1440 px): pemetaan, satu acara, tanpa rekening, kirim RSVP+ucapan, pindah /u/↔/l/, pratinjau, pesan tidak ditemukan/belum aktif. Deploy belum terkonfirmasi.",
+   "updatedAt": "2026-12-24T09:00:00Z"
   }
  ],
  "keputusan": [
@@ -1202,6 +1227,14 @@
    "menunggu": "DSI",
    "status": "terbuka",
    "updatedAt": "2026-12-11T10:00:00Z"
+  },
+  {
+   "id": "K-08",
+   "judul": "Lukisan untuk pasangan lain: lukisan bawaan menggambarkan Sitlas & Erwan; tiap undangan yang dijual perlu lukisan sendiri (paket Dibuatkan) atau lukisan umum tanpa wajah (paket Mandiri)",
+   "menahan": "5.8 (jual ke pasangan lain)",
+   "menunggu": "DSI",
+   "status": "terbuka",
+   "updatedAt": "2026-12-24T09:00:00Z"
   }
  ]
 }
