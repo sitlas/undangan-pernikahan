@@ -130,7 +130,7 @@ form.addEventListener("submit", async e => {
       store.set("ucapan:terakhir", Date.now());
     }
     $("#f-ucapan").value = "";
-    say(wish ? "Terima kasih, konfirmasi dan ucapan Anda sudah terkirim. Ucapan Anda tampil di bagian paling akhir undangan." : "Terima kasih, konfirmasi kehadiran Anda sudah terkirim.");
+    say(wish ? "Terima kasih, konfirmasi dan ucapan Anda sudah terkirim. Ucapan Anda tampil di bagian Doa & ucapan, sebelum penutup." : "Terima kasih, konfirmasi kehadiran Anda sudah terkirim.");
   } catch (err) {
     console.error(err);
     say("Belum terkirim. Periksa koneksi internet, lalu coba lagi.");

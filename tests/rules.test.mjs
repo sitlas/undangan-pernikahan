@@ -302,7 +302,9 @@ test("data.lukisan: gambar id Drive, kamera ≤ 10, tulisan tema yang dikenal sa
   await assertSucceeds(simpan({}));
   await assertFails(simpan({ gambar: { utama: "https://contoh.com/lukisan.jpg" } }));
   await assertFails(simpan({ gambar: { g9: fid } }));
-  await assertFails(simpan({ kamera: Array.from({ length: 11 }, () => "") }));
+  await assertSucceeds(simpan({ kamera: Array.from({ length: 11 }, () => ""), teks: { galeriJudul: "Galeri", galeriTeks: "Kisah kami" } }));
+  await assertFails(simpan({ kamera: Array.from({ length: 12 }, () => "") }));
+  await assertFails(simpan({ teks: { galeriJudul: "x".repeat(61) } }));
   await assertFails(simpan({ teks: { judulBaru: "x" } }));
   await assertFails(simpan({ teks: { hashtag: "x".repeat(161) } }));
   await assertFails(simpan({ teks: { hashtagDi: "tengah" } }));

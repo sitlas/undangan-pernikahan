@@ -40,7 +40,8 @@
     if (key === 'musik') return v === '' || /^https:\/\/[^\s"'<>]+$/.test(v) || /^musik\/[\w.-]+\.(mp3|m4a|ogg)$/.test(v);
     if (key === 'hashtagDi') return v === 'penutup' || v === 'pertama' || v === 'keduanya';
     if (key === 'hashtag') return v.length <= 160 && !/[\r\n]/.test(v);
-    if (/^gambar\.dari\./.test(key)) return v === '' || /^([02-9]|10)$/.test(v);
+    if (/^gambar\.dari\./.test(key)) return v === '' || /^([02-9]|1[01])$/.test(v);
+    if (/^galeri\.\d+$/.test(key)) return v === '' || /^https:\/\/[^\s"'<>]+$/.test(v) || /^img\/[\w.-]+\.(jpe?g|png|webp)$/.test(v);
     if (/^gambar\./.test(key)) return v === '' || /^https:\/\/[^\s"'<>]+$/.test(v) || /^img\/[\w.-]+\.(jpe?g|png|webp|svg)$/.test(v);
     if (/^kamera\./.test(key)) return v === '' || kamera(v) !== null;
     if (/^posisi\./.test(key)) return v === '' || posisi(v) !== null;

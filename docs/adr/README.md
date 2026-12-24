@@ -1,6 +1,6 @@
 # Index ADR — Undangan Pernikahan
 
-**15 berkas ADR · 15 nomor** · terakhir diperbarui **2026-12-24** · **Nomor bebas berikutnya ADR-016** (jalankan `git fetch` sebelum mengklaim nomor).
+**16 berkas ADR · 16 nomor** · terakhir diperbarui **2026-12-24** · **Nomor bebas berikutnya ADR-017** (jalankan `git fetch` sebelum mengklaim nomor).
 
 Setiap keputusan yang mengubah cara undangan dibangun, disimpan, diamankan, atau di-deploy dicatat sebagai ADR bernomor (pola yang sama dengan repo KMxLMS).
 
@@ -25,4 +25,5 @@ Setiap keputusan yang mengubah cara undangan dibangun, disimpan, diamankan, atau
 | [ADR-012](ADR-012-animasi-buatan-superadmin.md) | Animasi buatan superadmin | Diterima |
 | [ADR-013](ADR-013-media-undangan-di-google-drive-pasangan.md) | Media undangan di Google Drive pasangan | Diterima |
 | [ADR-014](ADR-014-perlindungan-main-dan-kolaborator.md) | Perlindungan branch `main` dan kolaborator (mengikuti KMxLMS) | Diterima |
-| [ADR-015](ADR-015-tema-lukisan-taman.md) | Tema Lukisan Taman (mesin lukisan bergerak di platform) | Diterima |
+| [ADR-015](ADR-015-tema-lukisan-taman.md) | Tema Lukisan Taman (mesin lukisan bergerak di platform) | Diterima (diperluas ADR-016) |
+| [ADR-016](ADR-016-galeri-dan-urutan-adegan-tema-lukisan.md) | Galeri, urutan adegan, dan kotak rekening di tema Lukisan Taman | Diterima |

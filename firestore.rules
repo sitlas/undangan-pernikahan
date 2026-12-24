@@ -156,7 +156,8 @@ service cloud.firestore {
         && (!('lukisan' in w) || validLukisan(w.lukisan));
     }
 
-    // Pengaturan tema Lukisan Taman (ADR-015): lukisan pengganti (id Google Drive, ADR-013), titik kamera, tulisan tema.
+    // Pengaturan tema Lukisan Taman (ADR-015, ADR-016): lukisan pengganti (id Google Drive, ADR-013), titik kamera per slot adegan
+    // (≤ 11; slot 10 = galeri), tulisan tema.
     // Daftar & batas tulisan harus sama dengan TEKS_KUNCI di public/tema/lukisan/js/peta.js (dijaga tests/lukisan.test.mjs).
     function isDriveIdOrEmpty(v) {
       return v is string && (v == '' || v.matches('^[A-Za-z0-9_-]{20,80}$'));
@@ -170,13 +171,14 @@ service cloud.firestore {
       return t is map
         && t.keys().hasOnly(['sapaan', 'weddingOf', 'ayat', 'ayatSumber', 'pembukaTanggal', 'kadoJudul', 'kadoTeks',
                              'hitungMundur', 'hariH', 'sesudahAcara', 'ucapanJudul', 'ucapanTeks', 'dindingJudul',
-                             'dindingTeks', 'penutup1', 'penutup2', 'hashtag', 'hashtagDi'])
+                             'dindingTeks', 'penutup1', 'penutup2', 'hashtag', 'hashtagDi', 'galeriJudul', 'galeriTeks'])
         && optText(t, 'sapaan', 300) && optText(t, 'weddingOf', 60) && optText(t, 'ayat', 2000)
         && optText(t, 'ayatSumber', 120) && optText(t, 'pembukaTanggal', 300) && optText(t, 'kadoJudul', 60)
         && optText(t, 'kadoTeks', 600) && optText(t, 'hitungMundur', 120) && optText(t, 'hariH', 600)
         && optText(t, 'sesudahAcara', 600) && optText(t, 'ucapanJudul', 120) && optText(t, 'ucapanTeks', 300)
         && optText(t, 'dindingJudul', 120) && optText(t, 'dindingTeks', 300) && optText(t, 'penutup1', 2000)
         && optText(t, 'penutup2', 2000) && optText(t, 'hashtag', 160)
+        && optText(t, 'galeriJudul', 60) && optText(t, 'galeriTeks', 300)
         && (!('hashtagDi' in t) || t.hashtagDi in ['penutup', 'pertama', 'keduanya']);
     }
 
@@ -187,7 +189,7 @@ service cloud.firestore {
               && l.gambar.keys().hasOnly(['utama', 'duduk'])
               && (!('utama' in l.gambar) || isDriveIdOrEmpty(l.gambar.utama))
               && (!('duduk' in l.gambar) || isDriveIdOrEmpty(l.gambar.duduk))))
-        && (!('kamera' in l) || (l.kamera is list && l.kamera.size() <= 10))
+        && (!('kamera' in l) || (l.kamera is list && l.kamera.size() <= 11))
         && (!('teks' in l) || validTeksLukisan(l.teks));
     }
 
