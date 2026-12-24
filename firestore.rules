@@ -124,7 +124,7 @@ service cloud.firestore {
         && t.keys().hasAll(['template'])
         && t.keys().hasOnly(['template', 'colors', 'anim'])
         && (!('anim' in t) || validAnim(t.anim))
-        && t.template in ['ronce-melati', 'sakura-biru', 'malam-emas']
+        && t.template in ['ronce-melati', 'sakura-biru', 'malam-emas', 'lukisan-taman']
         && (!('colors' in t)
             || (t.colors is map
                 && t.colors.keys().hasOnly(['utama', 'aksen', 'latar'])
@@ -140,7 +140,7 @@ service cloud.firestore {
         && w.keys().hasAll(['bride', 'groom', 'events'])
         && w.keys().hasOnly(['bride', 'groom', 'order', 'opening', 'events', 'timezoneLabel', 'maxPax',
                              'gifts', 'giftAddress', 'closing', 'closingGreeting', 'waTemplate',
-                             'gallery', 'music', 'video'])
+                             'gallery', 'music', 'video', 'lukisan'])
         && w.bride is map && isText(w.bride.nick, 1, 30)
         && w.groom is map && isText(w.groom.nick, 1, 30)
         && w.events is list && w.events.size() >= 1 && w.events.size() <= 6
@@ -152,7 +152,43 @@ service cloud.firestore {
               && w.music.keys().hasOnly(['id', 'name'])
               && w.music.id is string && w.music.id.matches('^[A-Za-z0-9_-]{20,80}$')
               && (!('name' in w.music) || isText(w.music.name, 0, 100))))
-        && (!('video' in w) || (w.video is string && w.video.matches('^[A-Za-z0-9_-]{11}$')));
+        && (!('video' in w) || (w.video is string && w.video.matches('^[A-Za-z0-9_-]{11}$')))
+        && (!('lukisan' in w) || validLukisan(w.lukisan));
+    }
+
+    // Pengaturan tema Lukisan Taman (ADR-015): lukisan pengganti (id Google Drive, ADR-013), titik kamera, tulisan tema.
+    // Daftar & batas tulisan harus sama dengan TEKS_KUNCI di public/tema/lukisan/js/peta.js (dijaga tests/lukisan.test.mjs).
+    function isDriveIdOrEmpty(v) {
+      return v is string && (v == '' || v.matches('^[A-Za-z0-9_-]{20,80}$'));
+    }
+
+    function optText(t, k, max) {
+      return !(k in t) || isText(t[k], 0, max);
+    }
+
+    function validTeksLukisan(t) {
+      return t is map
+        && t.keys().hasOnly(['sapaan', 'weddingOf', 'ayat', 'ayatSumber', 'pembukaTanggal', 'kadoJudul', 'kadoTeks',
+                             'hitungMundur', 'hariH', 'sesudahAcara', 'ucapanJudul', 'ucapanTeks', 'dindingJudul',
+                             'dindingTeks', 'penutup1', 'penutup2', 'hashtag', 'hashtagDi'])
+        && optText(t, 'sapaan', 300) && optText(t, 'weddingOf', 60) && optText(t, 'ayat', 2000)
+        && optText(t, 'ayatSumber', 120) && optText(t, 'pembukaTanggal', 300) && optText(t, 'kadoJudul', 60)
+        && optText(t, 'kadoTeks', 600) && optText(t, 'hitungMundur', 120) && optText(t, 'hariH', 600)
+        && optText(t, 'sesudahAcara', 600) && optText(t, 'ucapanJudul', 120) && optText(t, 'ucapanTeks', 300)
+        && optText(t, 'dindingJudul', 120) && optText(t, 'dindingTeks', 300) && optText(t, 'penutup1', 2000)
+        && optText(t, 'penutup2', 2000) && optText(t, 'hashtag', 160)
+        && (!('hashtagDi' in t) || t.hashtagDi in ['penutup', 'pertama', 'keduanya']);
+    }
+
+    function validLukisan(l) {
+      return l is map
+        && l.keys().hasOnly(['gambar', 'kamera', 'teks'])
+        && (!('gambar' in l) || (l.gambar is map
+              && l.gambar.keys().hasOnly(['utama', 'duduk'])
+              && (!('utama' in l.gambar) || isDriveIdOrEmpty(l.gambar.utama))
+              && (!('duduk' in l.gambar) || isDriveIdOrEmpty(l.gambar.duduk))))
+        && (!('kamera' in l) || (l.kamera is list && l.kamera.size() <= 10))
+        && (!('teks' in l) || validTeksLukisan(l.teks));
     }
 
     function validSlug(slug) {
