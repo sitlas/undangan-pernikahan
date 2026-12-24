@@ -40,8 +40,26 @@ export const THEMES = {
     },
     fonts: { display: "Cinzel", body: "Lora" },
     ornament: { shape: "mutiara", thread: "#D4A946", bud: "#FBF3E6", budStroke: "#D4A946", center: "#D4A946" }
+  },
+  // Tema dengan mesin sendiri (ADR-015): halaman /l/{slug} (lukisan.html), bukan undangan.html.
+  // Token warna di bawah hanya untuk kartu pratinjau di dashboard; warna & animasi pilihan tidak berlaku.
+  "lukisan-taman": {
+    id: "lukisan-taman",
+    name: "Lukisan Taman",
+    desc: "Lukisan cat air yang dijelajahi kamera saat tamu menggulir: langit, taman, teras biru.",
+    mesin: "lukisan",
+    tokens: {
+      bg: "#FBF8F2", soft: "#E6EDF8", primary: "#3F5F94", primaryDark: "#1F3157",
+      coverHi: "#2E4A7E", ink: "#25304A", muted: "#4F5A73", accent: "#E9D9A6",
+      accentInk: "#1F3157", line: "#D3DCEC", onCover: "#FBF8F2", onCoverMuted: "#CBD6EC"
+    },
+    fonts: { display: "Cormorant Garamond", body: "EB Garamond" },
+    ornament: { shape: "sakura", thread: "#A9B8E0", bud: "#FFFFFF", budStroke: "#C9C6EE", center: "#8C86C8" }
   }
 };
+
+/** Template yang memakai mesin lukisan (ADR-015). */
+export const isLukisan = id => THEMES[id]?.mesin === "lukisan";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
