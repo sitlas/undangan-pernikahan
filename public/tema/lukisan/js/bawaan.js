@@ -1,6 +1,6 @@
 /* Isi bawaan tema Lukisan Taman di platform SaraInvitation (ADR-015).
-   Kunci sama dengan data.js motion-web. Isi undangan yang sebenarnya datang dari Firestore
-   (invitations/{slug}.data) lewat platform.js; berkas ini hanya kerangka & tulisan bawaan tema. */
+   Dibuat ulang dari data.js motion-web oleh tools/salin-mesin-lukisan.py; jangan disunting langsung.
+   Isi undangan yang sebenarnya datang dari Firestore (invitations/{slug}.data) lewat platform.js. */
 window.DATA = {
 
   /* --- Undangan di platform: /l/{slug} --- */
@@ -39,6 +39,12 @@ window.DATA = {
   resepsiJudul: 'Resepsi',
   resepsi: { jam: '', tempat: '', alamat: '', peta: '' },
 
+  /* --- Galeri foto prewedding (ADR-035): adegan sesudah akad & resepsi; diisi lewat /edit → Galeri.
+     Kosong semua = adegan galeri tidak tampil. --- */
+  galeriJudul: 'Galeri',
+  galeriTeks: 'Sepenggal kisah kami sebelum hari bahagia',
+  galeri: ['', '', '', '', '', '', '', '', '', '', '', ''],
+
   /* --- Kado digital --- */
   kadoJudul: 'Kado digital',
   kadoTeks: 'Doa restu Anda sudah lebih dari cukup. Bila ingin memberi tanda kasih, silakan klik di bawah.',
@@ -64,12 +70,12 @@ window.DATA = {
      gambar: link gambar pengganti. kamera.N: "x,y,lebar,tinggi" titik & luas bidikan adegan N (0–1 dari gambar).
      posisi.hp / posisi.laptop: "x,y" tengah kotak teks & tepi atasnya (% layar), per kotak teks. --- */
   /* gambar: utama = gambar 1 (adegan 1), duduk = gambar 2, g3–g5 = gambar 3–5 (ADR-015).
-     dari.X = adegan mulai (2–10); '' = bawaan (gambar 2: adegan 6), '0' = gambar 2 tidak dipakai. */
+     dari.X = slot adegan mulai + 1 (2–11; 11 = galeri); '' = bawaan (gambar 2: akad & resepsi), '0' = gambar 2 tidak dipakai. */
   gambar: { utama: '', duduk: '', g3: '', g4: '', g5: '', dari: { duduk: '', g3: '', g4: '', g5: '' } },
-  kamera: ['', '', '', '', '', '', '', '', '', ''],
+  kamera: ['', '', '', '', '', '', '', '', '', '', ''],   // indeks = slot adegan; 10 = galeri (ADR-035)
   posisi: {
-    hp: { s0: '', s0b: '', s0t: '', s1: '', s2: '', s3: '', s4: '', s5: '', s6: '', s7: '', s8: '', s8t: '', s9: '' },
-    laptop: { s0: '', s0b: '', s0t: '', s1: '', s2: '', s3: '', s4: '', s5: '', s6: '', s7: '', s8: '', s8t: '', s9: '' }
+    hp: { s0: '', s0b: '', s0t: '', s1: '', s2: '', s3: '', s4: '', s5: '', s6: '', s7: '', s8: '', s8t: '', s9: '', s10: '' },
+    laptop: { s0: '', s0b: '', s0t: '', s1: '', s2: '', s3: '', s4: '', s5: '', s6: '', s7: '', s8: '', s8t: '', s9: '', s10: '' }
   },
 
   /* --- Hashtag (ADR-016): kosong = tidak tampil. hashtagDi: 'penutup' | 'pertama' | 'keduanya' --- */

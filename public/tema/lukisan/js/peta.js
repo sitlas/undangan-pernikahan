@@ -7,10 +7,12 @@ export const TEKS_KUNCI = {
   sapaan: 300, weddingOf: 60, ayat: 2000, ayatSumber: 120, pembukaTanggal: 300,
   kadoJudul: 60, kadoTeks: 600, hitungMundur: 120, hariH: 600, sesudahAcara: 600,
   ucapanJudul: 120, ucapanTeks: 300, dindingJudul: 120, dindingTeks: 300,
-  penutup1: 2000, penutup2: 2000, hashtag: 160, hashtagDi: 10
+  penutup1: 2000, penutup2: 2000, hashtag: 160, hashtagDi: 10,
+  galeriJudul: 60, galeriTeks: 300
 };
 export const HASHTAG_DI = ["penutup", "pertama", "keduanya"];
-export const MAKS_KAMERA = 10;
+export const MAKS_KAMERA = 11;   // indeks = slot adegan mesin; 10 = galeri (ADR-016)
+export const MAKS_GALERI = 12;
 const KAMERA_RE = /^\d*\.?\d+,\d*\.?\d+,\d*\.?\d+,\d*\.?\d+$/;
 
 const TZ = { "+07:00": "Asia/Jakarta", "+08:00": "Asia/Makassar", "+09:00": "Asia/Jayapura" };
@@ -78,6 +80,11 @@ export function petakan(W = {}) {
     maxPax: Number.isInteger(W.maxPax) ? Math.min(10, Math.max(1, W.maxPax)) : 4,
     musik: W.music && isDriveId(W.music.id) ? driveAudioUrls(W.music.id)[0] : "",
     gambar: { utama: gambar(gb.utama), duduk: gambar(gb.duduk) },
+    // galeri prewedding (ADR-016): foto dashboard (data.gallery, id Drive) → link lh3; mesin menambah =w900/=w2000
+    galeri: Array.from({ length: MAKS_GALERI }, (_, i) => {
+      const g = Array.isArray(W.gallery) ? W.gallery.filter(x => x && isDriveId(x.id))[i] : null;
+      return g ? `https://lh3.googleusercontent.com/d/${g.id}` : "";
+    }),
     kamera: Array.from({ length: MAKS_KAMERA }, (_, i) => (typeof kam[i] === "string" && KAMERA_RE.test(kam[i]) ? kam[i] : ""))
   };
 
