@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light">
+<meta name="theme-color" content="#dfe8f3">
+<meta name="darkreader-lock">
+<title>Undangan Pernikahan</title>
+<!-- Tema Lukisan Taman di platform SaraInvitation (ADR-015). Mesin disalin dari repo motion-web (undangan Sitlas & Erwan);
+     rujukan ADR-0xx di komentar mesin di bawah adalah ADR motion-web, bukan ADR platform. -->
+<meta name="description" content="Undangan pernikahan. Buka untuk detail acara, konfirmasi kehadiran, dan ucapan.">
+<meta property="og:title" content="Undangan Pernikahan">
+<meta property="og:description" content="Detail acara, konfirmasi kehadiran, dan ucapan.">
+<link rel="preload" as="image" href="/tema/lukisan/img/scene.webp" fetchpriority="high">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Pinyon+Script&family=Jost:wght@400;500&display=swap">
+<style>
+:root{color-scheme:only light;--blue:#3f5f94;--blue2:#5d7fb3;--lav:#8c86c8;--paper:#fbf8f2;--ink:#25304a;--serif:'Cormorant Garamond',Georgia,serif;--script:'Pinyon Script','Cormorant Garamond',cursive}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:only light}
+/* Ukuran huruf sama di semua HP (ADR-009): 1rem mengikuti lebar layar dengan acuan HP 390px,
+   dan browser tidak boleh memperbesar/memperkecil teks sendiri. */
+/* Ukuran dasar = ukuran teks bawaan browser (minimal), membesar sedikit di HP lebar (ADR-013).
+   Pengaturan ukuran teks browser (mis. Mi Browser) tetap dihormati; hanya iPhone yang dikunci agar tidak membesar saat diputar. */
+html{font-size:100%}
+@media (max-width:759px){html{font-size:max(100%,min(calc(100vw * 16 / 390),19px))}}
+@media (min-width:760px){html{font-size:max(100%,18px)}}
+@media (min-width:1600px){html{font-size:max(100%,20px)}}
+@media (min-width:2200px){html{font-size:max(100%,22px)}}
+@media (max-width:759px){.ov.glass{max-height:calc(92svh - 72px)!important}}
+/* Kartu kehadiran di HP (ADR-020): lebih ringkas supaya ada ruang lukisan untuk menggeser ke adegan berikutnya,
+   dan bila kartu tetap perlu digulir, gesekan di ujungnya diteruskan ke halaman (tidak tertahan di kartu). */
+@media (max-width:759px){
+  .ov.glass.rsvp{padding:12px 12px 14px;overscroll-behavior-y:auto}
+  .rsvp .k{font-size:1.125rem}
+  .count.cdTgl{gap:6px}
+  .cdTgl div{padding:6px 2px 5px;border-radius:10px}
+  .cdTgl b{font-size:1.5rem}
+  .cdTgl span{font-size:0.75rem}
+  .rsvp form{gap:8px}
+  .rsvp .h{font-size:1.5rem!important;margin:0!important}
+  .rsvp .sm[data-f="ucapanTeks"]{font-size:0.8125rem;line-height:1.4}
+  .rsvp .radio label{min-height:40px}
+  .rsvp #jml-wrap{display:flex;align-items:center;gap:10px;font-size:0.875rem!important}
+  .rsvp #f-jml{width:auto!important;flex:0 0 76px;margin-top:0!important;padding:6px 10px!important}
+  .rsvp input,.rsvp textarea{padding:8px 12px}
+  .rsvp textarea{min-height:56px}
+  .rsvp .btn{min-height:42px}
+}
+@supports (-webkit-touch-callout:none){html{-webkit-text-size-adjust:100%}}
+/* Kolom isian minimal 16px supaya iPhone tidak memperbesar halaman saat kolom diketuk */
+input,select,textarea{font-size:max(16px,1rem)!important;color:#25304a;background-color:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#dfe8f3;color:var(--ink);font:1rem/1.55 'Jost',system-ui,sans-serif;overflow-x:clip}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 24px;border:0;border-radius:999px;background:var(--blue);color:#fff;font:500 0.9375rem 'Jost',sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--blue2)}.btn.line{background:transparent;color:var(--blue);border:1px solid var(--blue)}
+:focus-visible{outline:2px solid var(--lav);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Tombol musik (ADR-010) */
+.musik{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;width:46px;height:46px;border-radius:50%;border:1px solid #cfd6e6;background:#fff;color:var(--blue);display:grid;place-items:center;box-shadow:0 4px 14px rgba(37,48,74,.18);cursor:pointer;padding:0}
+.musik[hidden]{display:none}
+.mistbg,.mistbg .hl,.glass,.musik{forced-color-adjust:none}
+.musik svg{width:22px;height:22px}
+/* Sampul (ADR-019): muncul bila browser menolak memutar suara sebelum tamu menyentuh layar; ketuk = buka + musik */
+#sampul{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:rgba(223,232,243,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .7s ease,visibility .7s;touch-action:none;overscroll-behavior:contain;cursor:pointer}
+#sampul[hidden]{display:none}
+#sampul.tutup{opacity:0;visibility:hidden;pointer-events:none}
+#sampul .isi{text-align:center;background:rgba(255,255,255,.86);border:1px solid #fff;border-radius:24px;padding:28px 24px 26px;width:min(380px,100%);box-shadow:0 18px 50px rgba(37,48,74,.18);color:var(--ink)}
+#sampul .big{font-size:2.25rem}
+#sampul .btn{margin-top:18px;gap:8px}
+#sampul .btn svg{width:18px;height:18px}
+html.kunci,html.kunci body{overflow:hidden}
+.musik.on svg{animation:putar 4s linear infinite}
+.musik .garis{opacity:0}.musik:not(.on) .garis{opacity:1}
+@keyframes putar{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+
+
+<style>
+#scroller{position:relative;height:1225vh;height:calc(1125svh + 100lvh)}
+#stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;background:#cfdcec}
+#ukurKecil{position:absolute;top:0;left:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none}
+/* Satu gesekan = satu adegan, dikerjakan browser sendiri (ADR-013) */
+html.snap{scroll-snap-type:y mandatory}
+.titik{position:absolute;left:0;width:1px;height:1px;pointer-events:none;scroll-snap-align:start;scroll-snap-stop:always}
+#wall,.ov.glass,#modal>*{overscroll-behavior:contain}
+#cam{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;backface-visibility:hidden}
+#fg{position:absolute;top:0;left:0;height:100%;width:calc(100% + 900px);pointer-events:none;will-change:transform;background:radial-gradient(circle at 60px 88%,rgba(255,255,255,.75) 0 34px,rgba(255,255,255,0) 70px),radial-gradient(circle at 330px 8%,rgba(200,196,238,.6) 0 46px,rgba(200,196,238,0) 92px),radial-gradient(circle at 620px 96%,rgba(169,184,224,.55) 0 52px,rgba(169,184,224,0) 104px),radial-gradient(circle at 820px 14%,rgba(255,255,255,.6) 0 26px,rgba(255,255,255,0) 58px);background-size:900px 100%;background-repeat:repeat-x}
+#trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#bf{position:absolute;left:0;top:0;width:clamp(76px,20vw,112px);pointer-events:none;opacity:0;will-change:transform,opacity}
+#bf svg{display:block;width:100%;height:auto;overflow:visible}
+#bf .wl,#bf .wr{transform-box:view-box;transform-origin:60px 50px;animation:flap .15s ease-in-out infinite alternate}
+#bf.hover .wl,#bf.hover .wr{animation-duration:.3s}
+@keyframes flap{from{transform:scaleX(1)}to{transform:scaleX(.18)}}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(20,30,50,0) 55%,rgba(20,30,50,.28) 100%)}
+#world>img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.ov{will-change:opacity,transform}
+.bfly{position:absolute;width:1.1%;animation:flutter 16s ease-in-out infinite}
+.bfly path{transform-origin:13px 10px;animation:wing .25s ease-in-out infinite alternate}
+@keyframes wing{to{transform:scaleX(.25)}}
+@keyframes flutter{0%,100%{transform:translate(0,0)}25%{transform:translate(260%,-180%)}50%{transform:translate(520%,60%)}75%{transform:translate(200%,240%)}}
+.sun{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,250,232,.5),rgba(255,250,232,0) 65%);animation:glow 7s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:.2;transform:scale(.9)}to{opacity:.75;transform:scale(1.1)}}
+#petals{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#petals span{position:absolute;top:-30px;width:11px;height:8px;border-radius:70% 0 70% 0;opacity:.85;animation:fall linear infinite}
+@keyframes fall{0%{transform:translate(0,0) rotate(0)}30%{transform:translate(28px,30vh) rotate(120deg)}60%{transform:translate(-18px,62vh) rotate(240deg)}100%{transform:translate(24px,108vh) rotate(380deg)}}
+.ov{position:absolute;left:50%;width:min(540px,calc(100% - 40px));transform:translateX(-50%);text-align:center;opacity:0;pointer-events:none;color:var(--ink)}
+.ov.on{pointer-events:auto}
+.ov.side{left:auto;right:3%;width:min(56%,400px);transform:none}
+.ov.side .full{font-size:1.25rem}
+.ov.side.kiri{right:auto;left:3%}
+.mist{color:var(--ink);padding:4px 6px}
+.pegang{display:none}
+.pratinjau .ov.on{outline:1.5px dashed rgba(63,95,148,.6);outline-offset:4px}
+.pratinjau .ov.glass.on>.pegang{top:6px}
+.pratinjau .ov.on>.pegang{display:block;position:absolute;left:50%;top:-34px;transform:translateX(-50%);z-index:5;min-height:28px;padding:2px 12px;border:1px solid #3f5f94;border-radius:999px;background:#fff;color:#3f5f94;font:500 13px 'Jost',sans-serif;cursor:grab;touch-action:none;white-space:nowrap}
+.mist p{margin:0}
+.ov .btn.line{background:rgba(253,251,247,.9);box-shadow:0 0 12px 6px rgba(253,251,247,.7)}
+.hl{border-radius:18px;padding:.06em .3em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.mistbg{position:absolute;inset:0;padding:4px 6px;pointer-events:none}
+.mistbg>div{opacity:.86}
+.mistbg *{color:transparent!important;text-shadow:none!important;border-color:transparent!important}
+.mistbg .hl{background:#fdfbf7;box-shadow:0 0 16px 12px #fdfbf7}
+.mist>:not(.mistbg){position:relative}
+.glass{background:rgba(253,251,247,.9);box-shadow:0 0 30px 20px rgba(253,251,247,.9);border-radius:36px;padding:16px 14px}
+.k{font:italic 500 1.25rem var(--serif);color:var(--blue);margin:0}
+.tagar{font:500 1.0625rem/1.4 'Jost',sans-serif;letter-spacing:.02em;color:var(--blue);margin:0;overflow-wrap:anywhere}
+.big{font:400 3rem/1.1 var(--script);margin:2px 0}
+.full{font:600 1.375rem var(--serif);color:var(--blue);margin:0}
+.sm{font-size:0.9375rem;margin:4px 0 0}
+.h{font:500 2.125rem/1.05 var(--serif);color:var(--blue);margin:0 0 6px}
+.hint{position:absolute;left:50%;bottom:22px;bottom:calc(22px + 100lvh - 100svh);transform:translateX(-50%);font-size:0.8125rem;color:var(--ink);text-shadow:0 0 8px #fff,0 0 16px #fff;text-align:center;transition:opacity .6s}
+.hint::after{content:"";display:block;width:1px;height:30px;margin:6px auto 0;background:var(--ink);animation:drop 1.8s ease-in-out infinite}
+@keyframes drop{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.count{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 14px}
+.count div{padding:8px 2px;border-radius:12px;background:#fff;border:1px solid #d6deec}
+.count b{display:block;font:500 1.875rem/1 var(--serif);color:var(--blue)}
+.count span{font-size:0.875rem}
+form{display:grid;gap:10px;text-align:left}
+input,textarea{width:100%;padding:10px 12px;font:1rem 'Jost',sans-serif;color:var(--ink);background:#fff;border:1px solid #cfd6e6;border-radius:12px}
+textarea{min-height:76px;resize:vertical}
+.radio{display:flex;gap:8px}
+.radio label{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:1px solid #cfd6e6;border-radius:12px;background:#fff;font-size:0.9375rem;cursor:pointer}
+.radio input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
+#wall{display:grid;gap:10px;margin-top:14px;max-height:64svh;overflow:auto;text-align:left;padding:2px}
+.wish{background:#fff;border:1px solid #d6deec;border-radius:16px;padding:12px 14px}
+.wish b{display:block;font:600 1.125rem var(--serif);color:var(--blue)}
+.wish p{margin:4px 0 0;font-size:0.9375rem;white-space:pre-line;overflow-wrap:anywhere}
+.wish small{display:block;margin-top:6px;font-size:0.8125rem;opacity:.7}
+.tag{display:inline-block;margin-left:8px;padding:1px 10px;border-radius:999px;font:500 0.8125rem/1.6 'Jost',sans-serif;vertical-align:middle;background:#e4edf9;color:var(--blue)}
+.tag.no{background:#f1ecec;color:#7a4b4b}
+.cd-pesan{font:italic 500 1.375rem/1.35 var(--serif);color:var(--blue);margin:4px 0 14px}
+.mist .cdJudul{margin-top:16px}
+.mist .cd-pesan{margin:12px 0 0}
+.count.cdTgl{max-width:340px;margin:8px auto 0}
+.wall-empty{text-align:center;font-size:0.875rem;opacity:.75;padding:10px}
+#modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(37,48,74,.45)}
+#modal.show{display:flex}
+.sheet{width:min(420px,100%);background:var(--paper);border-radius:22px;padding:26px 22px;text-align:center}
+.acc{background:var(--blue);color:#fff;border-radius:16px;padding:16px;margin:12px 0;text-align:left}
+.acc small{font-size:0.8125rem}.acc p{margin:0}.acc .no{font:500 1.625rem/1.2 var(--serif);letter-spacing:.04em;margin:4px 0 2px;overflow-wrap:anywhere}
+.acc button{margin-top:10px;min-height:40px;background:#fff;color:var(--blue)}
+/* Layar memuat (ADR-015): menutup isi bawaan sampai undangan dibaca dari platform; juga tempat pesan bila gagal */
+#memuat{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:var(--paper);color:var(--ink)}
+html.termuat #memuat{display:none}
+#memuat .putar{width:34px;height:34px;border-radius:50%;border:3px solid #d3dcec;border-top-color:var(--blue);animation:putar 1s linear infinite}
+#memuat.gagal .putar{display:none}
+#memuat-judul{font:500 1.75rem/1.2 var(--serif);color:var(--blue);margin:0}
+#memuat-teks{margin:0;max-width:32ch;font-size:0.9375rem}
+@keyframes putar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#memuat .putar{animation:none}}
+.pil{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:70;background:var(--ink);color:#fff;font-size:0.8125rem;padding:6px 14px;border-radius:999px;pointer-events:none;max-width:92vw;text-align:center}
+</style>
+
+<div id="memuat" role="status" aria-live="polite"><div class="putar" aria-hidden="true"></div><p id="memuat-judul">Memuat undangan…</p><p id="memuat-teks"></p></div>
+
+<div id="scroller">
+  <div id="stage">
+    <div id="cam"><div id="world">
+      <img src="/tema/lukisan/img/scene.webp" fetchpriority="high" decoding="async" alt="Lukisan cat air kafe berbunga biru, teras berjendela biru dan padang hijau">
+      <svg class="bfly" style="left:33%;top:42%" viewBox="0 0 26 20" aria-hidden="true"><path fill="#7d86d6" d="M13 10C9 0 0 2 3 9 0 16 9 18 13 10 17 18 26 16 23 9 26 2 17 0 13 10Z"/></svg>
+      <svg class="bfly" style="left:60%;top:22%;width:.8%;animation-duration:21s;animation-delay:-6s" viewBox="0 0 26 20" aria-hidden="true"><path fill="#fff" d="M13 10C9 0 0 2 3 9 0 16 9 18 13 10 17 18 26 16 23 9 26 2 17 0 13 10Z"/></svg>
+      <svg class="bfly" style="left:78%;top:66%;width:.9%;animation-duration:19s;animation-delay:-11s" viewBox="0 0 26 20" aria-hidden="true"><path fill="#a9b8e0" d="M13 10C9 0 0 2 3 9 0 16 9 18 13 10 17 18 26 16 23 9 26 2 17 0 13 10Z"/></svg>
+
+    </div></div>
+    <div class="sun" style="width:50vmax;height:50vmax;left:20%;top:-20%"></div>
+    <div id="petals" aria-hidden="true"></div>
+    <div id="fg" aria-hidden="true"></div>
+    <div id="vig" aria-hidden="true"></div>
+
+    <div class="ov mist" data-s="0" style="top:16%"><p class="k" data-f="kepada">Kepada Yth.</p><p class="big" id="tamu" style="font-size:2.5rem">Bapak/Ibu/Saudara/i</p><p class="sm" id="tamuAlamat" style="font-style:italic;margin-top:2px;display:none"></p><p class="sm" data-f="sapaan">Dengan hormat, kami mengundang Anda.</p></div>
+    <div class="hint" id="hint">Gulir untuk membuka undangan</div>
+    <div class="ov mist" data-s="0" data-two="1" style="top:42%"><p class="k" data-f="weddingOf">The Wedding of</p><p class="big"><span data-f="p1"></span><br>&amp;<br><span data-f="p2"></span></p></div>
+    <div class="ov mist" data-s="0" data-tag="1" id="ovTagar0" style="top:76%;display:none"><p class="tagar" id="tagar0"></p></div>
+    <div class="ov mist" data-s="1" style="top:12%"><p data-f="ayat" style="font:italic 400 1.1875rem/1.5 var(--serif);margin:0 0 8px">"Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu istri-istri dari jenismu sendiri, supaya kamu cenderung dan merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang. Sesungguhnya pada yang demikian itu benar-benar terdapat tanda-tanda bagi kaum yang berpikir."</p><p class="sm" data-f="ayatSumber">QS. Ar-Rum: 21</p></div>
+    <div class="ov mist side" data-s="2" style="top:24%"><p class="big" data-f="p1"></p><p class="full" data-f="n1">Nama lengkap mempelai wanita</p><p class="sm" data-f="o1">Putri dari Bapak Nama Ayah &amp; Ibu Nama Ibu</p></div>
+    <div class="ov mist side kiri" data-s="3" style="top:24%"><p class="big" data-f="p2"></p><p class="full" data-f="n2">Nama lengkap mempelai pria</p><p class="sm" data-f="o2">Putra dari Bapak Nama Ayah &amp; Ibu Nama Ibu</p></div>
+    <div class="ov mist" data-s="4" style="top:12%"><p class="k" data-f="pembukaTanggal">Dengan penuh syukur, insya Allah akan dilaksanakan pada</p><p class="h" data-f="hari" style="margin-top:8px">Sabtu</p><p class="big" data-f="tgl" style="font:500 2.5rem/1.05 var(--serif);color:var(--ink)">30 Januari 2027</p>
+
+      <!-- hitung mundur tepat di bawah tanggal (ADR-032); pada hari H diganti pesan (ADR-017) -->
+      <p class="k cdJudul" data-f="hitungMundur">Menuju hari bahagia</p><p class="cd-pesan" id="cd-pesan" style="display:none"></p>
+      <div class="count cdTgl"><div><b id="cd-d">0</b><span>hari</span></div><div><b id="cd-h">0</b><span>jam</span></div><div><b id="cd-m">0</b><span>menit</span></div><div><b id="cd-s">0</b><span>detik</span></div></div></div>
+    <div class="ov mist" data-s="5" style="top:8%"><p class="h" data-f="akadJudul">Akad nikah</p><p class="full" id="a-jam"></p><p class="sm" id="a-ruang" style="font-style:italic;display:none"></p><p class="h" data-f="resepsiJudul" style="margin-top:12px">Resepsi</p><p class="full" id="r-jam"></p><p class="sm" id="r-ruang" style="font-style:italic;display:none"></p><p class="sm" style="font-weight:500;margin-top:12px" id="a-tempat"></p><p class="sm" id="a-alamat"></p><a class="btn line" id="a-peta" style="margin-top:12px" target="_blank" rel="noopener" href="#">Buka peta</a><p class="sm" style="font-weight:500;margin-top:14px;display:none" id="r-tempat"></p><p class="sm" style="display:none" id="r-alamat"></p><a class="btn line" id="r-peta" style="margin-top:12px;display:none" target="_blank" rel="noopener" href="#">Peta resepsi</a></div>
+    <div class="ov mist" data-s="6" style="top:12%"><p class="h" data-f="kadoJudul">Kado digital</p><p class="sm" data-f="kadoTeks" style="margin-bottom:14px">Doa restu Anda sudah lebih dari cukup. Bila ingin memberi tanda kasih, silakan klik di bawah.</p><button class="btn" type="button" id="bukaKado" data-f="kadoTombol">Lihat rekening</button></div>
+    <div class="ov mist glass rsvp" data-s="7" style="top:4%;max-height:92svh;overflow:auto">
+      <form id="form">
+        <p class="h" style="font-size:1.875rem;text-align:center;margin:0" data-f="ucapanJudul">Kehadiran &amp; ucapan</p>
+        <p class="sm" data-f="ucapanTeks" style="text-align:center;margin:0 0 4px">Konfirmasi kehadiran dan kirimkan doa untuk kedua mempelai</p>
+        <input id="f-nama" autocomplete="name" maxlength="60" placeholder="Nama Anda" aria-label="Nama Anda" required>
+        <div class="radio" role="radiogroup" aria-label="Kehadiran"><label><input type="radio" name="hadir" id="f-ya" value="Hadir" checked>Hadir</label><label><input type="radio" name="hadir" id="f-tidak" value="Tidak hadir">Tidak hadir</label></div>
+        <label id="jml-wrap" style="font-size:0.9375rem;color:var(--ink)">Jumlah tamu yang hadir<select id="f-jml" style="width:100%;margin-top:6px;padding:10px 12px;font:1rem 'Jost',sans-serif;color:var(--ink);background:#fff;border:1px solid #cfd6e6;border-radius:12px"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+        <textarea id="f-ucapan" rows="2" maxlength="500" placeholder="Tulis ucapan dan doa" aria-label="Ucapan dan doa"></textarea>
+        <button class="btn" id="kirim" type="submit" style="justify-self:center">Kirim konfirmasi &amp; ucapan</button>
+        <p id="f-info" class="sm" style="text-align:center;margin:0;min-height:1.4em" aria-live="polite"></p>
+      </form>
+    </div>
+    <div class="ov mist" data-s="8" style="top:7%"><p class="sm" data-f="penutup1" style="font-size:1rem;line-height:1.6">Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Anda berkenan hadir dan memberikan doa restunya untuk pernikahan kami.</p><p data-f="penutup2" style="white-space:pre-line;font:italic 500 1.25rem/1.45 var(--serif);color:var(--blue);margin-top:14px">Atas do’a &amp; restunya,
+kami ucapkan terima kasih.</p></div>
+    <div class="ov mist" data-s="8" data-tag="1" id="ovTagar8" style="top:46%;display:none"><p class="tagar" id="tagar8"></p></div>
+    <div class="ov mist glass" data-s="9" style="top:6%;max-height:88svh;overflow:auto">
+      <p class="h" style="font-size:1.875rem;text-align:center;margin:0" data-f="dindingJudul">Doa &amp; ucapan</p>
+      <p class="sm" data-f="dindingTeks" style="text-align:center;margin:2px 0 0">Dari keluarga dan sahabat untuk kedua mempelai</p>
+      <div id="wall" aria-label="Ucapan dari para tamu"></div>
+      <p id="demo" class="sm" style="display:none;text-align:center;font-size:0.8125rem;opacity:.75;margin-top:8px">Pratinjau: database belum tersambung, jadi ucapan hanya tersimpan di perangkat ini.</p>
+      <p style="text-align:center;margin:14px 0 2px"><a class="btn line" id="twibbonLink" href="twibbon" data-f="twibbonTombol">Foto dengan bingkai pernikahan</a></p>
+    </div>
+  </div>
+</div>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="sheet">
+    <p class="h" id="mt">Kado digital</p>
+    <div id="accs"></div>
+    <button class="btn line" type="button" id="tutup">Tutup</button>
+  </div>
+</div>
+
+<div id="sampul" role="dialog" aria-modal="true" aria-labelledby="sampulNama" hidden>
+  <div class="isi">
+    <p class="k" data-f="kepada">Kepada Yth.</p>
+    <p class="big" id="sampulNama" data-cid="tamu">Bapak/Ibu/Saudara/i</p>
+    <p class="k" data-f="weddingOf" style="margin-top:14px">The Wedding of</p>
+    <p class="h" style="font-family:var(--script);font-weight:400;font-size:2.25rem;margin:2px 0 0"><span data-f="p1"></span> &amp; <span data-f="p2"></span></p>
+    <button class="btn" id="bukaSampul" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Buka undangan</button>
+  </div>
+</div>
+<button class="musik" id="musik" type="button" aria-label="Putar musik" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="garis" d="M3 3l18 18"/></svg></button>
+<script src="/tema/lukisan/js/bawaan.js"></script>
+<script src="/tema/lukisan/js/teks.js"></script>
+<script src="/tema/lukisan/js/sambung.js"></script>
+<script>
+{
+const DATA=window.DATA;
+/* Tulisan dari Google Sheet (ADR-007): pakai salinan terakhir dulu, lalu perbarui dari Sheet */
+/* ?pratinjau = dibuka di dalam /edit (ADR-014): isi datang dari editor, bukan dari Sheet; tanpa musik & tanpa kirim */
+const PRATINJAU_MODE=/[?&]pratinjau(=|&|$)/.test(location.search);
+if(!PRATINJAU_MODE)TEKS.applyCached(DATA);
+/* Tamu dari tab "Daftar Tamu" lewat ?g=ID (ADR-010); ?to= tetap jalan untuk link lama */
+const qs=new URLSearchParams(location.search),gId=qs.get('g')||'';
+let tamuSheet=TEKS.tamuCached(DATA,gId);
+
+/* Kamera: x,y = titik tengah di lukisan (0–1); w,h = lebar & tinggi bagian lukisan yang harus kelihatan */
+const SHOTS=[
+  {x:.53,y:.14,w:.16,h:.4},   // 0 langit: nama tamu + The Wedding of
+  {x:.25,y:.18,w:.1,h:.38},   // 2 pohon: ayat (hanya tajuk pohon, mempelai belum terlihat)
+  {x:.24,y:.72,w:.14,h:.36},  // 3 mempelai wanita di kiri layar, nama di kanan
+  {x:.69,y:.67,w:.14,h:.36},  // 4 mempelai pria di kanan layar, nama di kiri
+  {x:.52,y:.63,w:.12,h:.34},  // 5 hari & tanggal: zoom ke jalan setapak (lalu lukisan berganti ke gambar kedua)
+  {x:.645,y:.72,w:.24,h:.5},  // 6 akad & resepsi: pasangan duduk di meja teh, satu lokasi
+  {x:.121,y:.7,w:.1,h:.22},   // 7 kado: menyorot deretan pot di jendela kafe
+  {x:.4,y:.93,w:.3,h:.3},     // 8 lantai: hitung mundur, kehadiran & ucapan
+  {x:.645,y:.7,w:.22,h:.5},   // 9 penutup: pasangan minum teh
+  {x:.6,y:.62,w:.62,h:.86}    // 10 doa & ucapan tamu: kamera mundur memperlihatkan teras (ADR-017)
+];
+const N=SHOTS.length;
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let A=2576/1449;   // rasio lukisan; ikut gambar pengganti (ADR-014)
+
+const maps=e=>/^https:\/\//.test(e.peta||'')?e.peta:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.peta||(e.tempat+' '+e.alamat));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let t0=new Date(DATA.mulai);
+/* Musik latar (ADR-010, ADR-019): dicoba langsung berbunyi saat halaman dibuka; bila browser menolak,
+   sampul "Buka undangan" tampil dan ketukan pertama memutar lagu. Ada tombol jeda. */
+const au=new Audio();au.loop=true;au.preload='none';
+let lagu='',mauMain=true,lanjut=false;
+const mb=document.getElementById('musik');
+const tombol=()=>{const on=!au.paused;mb.classList.toggle('on',on);mb.setAttribute('aria-pressed',String(on));mb.setAttribute('aria-label',on?'Jeda musik':'Putar musik');};
+au.addEventListener('play',tombol);au.addEventListener('pause',tombol);
+let iv=0;
+const naik=()=>{clearInterval(iv);let v=0;iv=setInterval(()=>{v=Math.min(1,v+.05);try{au.volume=v;}catch(e){}if(v>=1)clearInterval(iv);},90);};
+const putar=()=>{if(!lagu)return;if(!au.getAttribute('src')){sumber().then(u=>{au.src=u;if(mauMain)putar();}).catch(()=>{});return;}clearInterval(iv);try{au.volume=0;}catch(e){}const pr=au.play();if(pr&&pr.then)pr.then(()=>{naik();tutupSampul();}).catch(()=>{});};
+/* Sampul: hanya sekali, saat pertama dibuka. Halaman dikunci (tidak bisa digeser) sampai sampul ditutup. */
+const sampul=document.getElementById('sampul');let sampulAktif=false,sampulSudah=false;
+function bukaSampul(){if(sampulSudah)return;sampulSudah=sampulAktif=true;sampul.hidden=false;document.documentElement.classList.add('kunci');try{document.getElementById('bukaSampul').focus({preventScroll:true});}catch(e){}}
+function tutupSampul(){if(!sampulAktif)return;sampulAktif=false;sampul.classList.add('tutup');document.documentElement.classList.remove('kunci');setTimeout(()=>{sampul.hidden=true;},750);}
+sampul.addEventListener('click',()=>{mauMain=true;if(au.paused)putar();tutupSampul();});
+sampul.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+/* Lagu dari Google Drive diambil lewat Apps Script (Drive menolak diputar langsung), lalu dijadikan Blob */
+const DRIVE=/drive\.google\.com\/uc\?(?:[^#]*&)?id=([\w-]{20,80})/;
+let siap=null;
+const sumber=()=>{if(siap)return siap;const m=DRIVE.exec(lagu);
+  siap=!m||!DATA.sheetUrl?Promise.resolve(lagu):fetch(DATA.sheetUrl+'?action=musik&id='+m[1]).then(r=>r.json()).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||'musik');
+    const b=atob(j.data),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:j.mime||'audio/mpeg'}));});
+  siap.catch(e=>{console.warn('Musik tidak bisa dimuat:',e);mb.hidden=true;});return siap;};
+function pasangMusik(){if(PRATINJAU_MODE){mb.hidden=true;return;}if((DATA.musik||'')===lagu)return;lagu=DATA.musik||'';siap=null;au.pause();au.removeAttribute('src');
+  if(!lagu){mb.hidden=true;tutupSampul();return;}mb.hidden=false;
+  /* Coba langsung berbunyi. Sampul tampil dulu dan menutup sendiri begitu lagu benar-benar diputar;
+     bila browser menolak (aturan autoplay), sampul tetap sampai tamu mengetuk. */
+  bukaSampul();au.preload='auto';
+  sumber().then(u=>{if(!au.getAttribute('src'))au.src=u;if(mauMain&&au.paused)putar();}).catch(()=>tutupSampul());}
+mb.addEventListener('click',()=>{if(au.paused){mauMain=true;putar();}else{mauMain=false;au.pause();}});
+const sentuhPertama=e=>{if(e.target&&e.target.closest&&e.target.closest('#musik'))return;if(mauMain&&au.paused&&lagu)putar();};
+['pointerdown','touchend','keydown'].forEach(t=>addEventListener(t,sentuhPertama,{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){lanjut=!au.paused;au.pause();}else if(lanjut&&mauMain){putar();}});
+/* Pasang semua tulisan dari DATA; dipanggil lagi bila Sheet membawa perubahan */
+/* tulis ke elemen (dan ke baris .hl-nya bila sudah dibungkus); salinan kabut ikut diperbarui lewat data-f / data-cid */
+/* Paragraf berkabut: tiap baris punya sorotan putihnya sendiri; baris kosong (Enter) hanya jarak, tanpa putih */
+const tulis=(el,v)=>{
+  if(!el.querySelector(':scope>.hl')){el.textContent=v;return;}
+  const isi=[];String(v).split('\n').forEach((b,i)=>{if(i)isi.push(document.createElement('br'));if(b.trim()){const h=document.createElement('span');h.className='hl';h.textContent=b;isi.push(h);}});
+  if(!isi.some(n=>n.className==='hl')){const h=document.createElement('span');h.className='hl';isi.push(h);}   // tetap ada .hl agar bisa ditulis lagi
+  el.replaceChildren(...isi);
+};
+const byId=(id,v)=>{const e=document.getElementById(id);if(e)tulis(e,v);document.querySelectorAll('[data-cid="'+id+'"]').forEach(c=>tulis(c,v));};
+const isi=()=>{
+  document.querySelectorAll('[data-f]').forEach(el=>{const v=DATA[el.dataset.f];if(v!=null)tulis(el,v);});
+  document.title='Undangan '+DATA.p1+' dan '+DATA.p2;
+  let nama=DATA.tamu||'Bapak/Ibu/Saudara/i';const to=qs.get('to');if(to)nama=to.slice(0,60);
+  if(tamuSheet&&tamuSheet.nama)nama=tamuSheet.nama;
+  byId('tamu',nama);
+  /* Kehadiran & ucapan memakai nama tamu dari undangannya; kolom nama hanya muncul bila link tidak menyebut tamu */
+  const khusus=!!((tamuSheet&&tamuSheet.nama)||to),fn=$('#f-nama');
+  if(khusus){fn.value=nama;fn.dataset.auto='1';}else if(fn.dataset.auto){fn.value='';fn.dataset.auto='';}
+  fn.style.display=khusus?'none':'';fn.required=!khusus;
+  const al=(tamuSheet&&tamuSheet.alamat)||'';byId('tamuAlamat',al);
+  [document.getElementById('tamuAlamat'),...document.querySelectorAll('[data-cid="tamuAlamat"]')].forEach(e=>{if(e)e.style.display=al?'':'none';});
+  pasangMusik();
+  [['a',DATA.akad],['r',DATA.resepsi]].forEach(([k,e])=>{byId(k+'-jam',e.jam);byId(k+'-tempat',e.tempat);byId(k+'-alamat',e.alamat);$('#'+k+'-peta').href=maps(e);});
+  /* Akad & resepsi satu tampilan (ADR-011): bila alamat & gedung sama, lokasi ditulis sekali di bawah;
+     bagian setelah " · " (mis. lantai) tampil di bawah jam masing-masing. Bila beda, lokasi resepsi tampil sendiri. */
+  const bagi=t=>{const i=(t||'').indexOf(' · ');return i<0?[(t||'').trim(),'']:[t.slice(0,i).trim(),t.slice(i+3).trim()];};
+  const [ga,ra]=bagi(DATA.akad.tempat),[gr,rr]=bagi(DATA.resepsi.tempat);
+  const sama=ga===gr&&(DATA.akad.alamat||'').trim()===(DATA.resepsi.alamat||'').trim();
+  const tampil=(id,on)=>document.querySelectorAll('#'+id+',[data-cid="'+id+'"]').forEach(el=>el.style.display=on?'':'none');
+  if(sama){byId('a-tempat',ga);byId('a-ruang',ra);byId('r-ruang',rr);}
+  tampil('a-ruang',sama&&!!ra);tampil('r-ruang',sama&&!!rr);
+  ['r-tempat','r-alamat','r-peta'].forEach(id=>tampil(id,!sama));
+  /* Hashtag (ADR-016): satu baris, tampil di layar pertama dan/atau penutup */
+  const tg=(DATA.hashtag||'').trim(),di=DATA.hashtagDi||'penutup';
+  byId('tagar0',tg);byId('tagar8',tg);
+  /* tombol ke halaman bingkai foto (ADR-022); kosong di /edit = disembunyikan */
+  tampil('twibbonLink',!!(DATA.twibbonTombol||'').trim());
+  {const q=new URLSearchParams(location.search),qs=new URLSearchParams();['to','g'].forEach(k=>{const v=q.get(k);if(v)qs.set(k,v.slice(0,80));});
+   document.querySelectorAll('#twibbonLink,[data-cid="twibbonLink"]').forEach(a=>a.setAttribute('href','twibbon'+(qs.toString()?'?'+qs:'')));}
+  document.title='Undangan Pernikahan '+DATA.p1+' & '+DATA.p2;
+  if(window.__aturTahap)window.__aturTahap();
+  /* kotak hashtag sendiri (bisa digeser seperti kotak lain); disembunyikan seluruhnya bila tidak dipakai */
+  $('#ovTagar0').style.display=tg&&di!=='penutup'?'':'none';$('#ovTagar8').style.display=tg&&di!=='pertama'?'':'none';
+  if(typeof posisikan==='function'&&window.__ovsSiap)posisikan();
+  $('#accs').innerHTML=DATA.rekening.map((r,i)=>`<div class="acc"><small>${esc(r.bank)}</small><p class="no">${esc(r.no)}</p><p>${esc(r.an)}</p><button class="btn" type="button" data-i="${i}">Salin nomor</button></div>`).join('');
+  t0=new Date(DATA.mulai);
+  if(window.__lukisanIsi)window.__lukisanIsi();
+};
+isi();
+
+$('#scroller').style.height=(N*100)+'svh';
+
+/* Figur: posisi dalam lukisan (0–1), tinggi = bagian tinggi lukisan */
+/* Gambar 2–5 (ADR-015): masing-masing mulai di adegan pilihan dan berganti halus menutup gambar sebelumnya.
+   Gambar 2 = lukisan duduk (bawaan mulai adegan 6); gambar 3–5 hanya dipakai bila ada link & adegan mulainya. */
+const LAPIS=['duduk','g3','g4','g5'].map(nm=>{const im=new Image();im.alt='';im.style.opacity=0;im.style.willChange='opacity';im.decoding='async';im.hidden=true;document.querySelector('#world').append(im);return {nm,im,s:-1};});
+
+const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const sine=t=>-(Math.cos(Math.PI*t)-1)/2;
+const ss=t=>t*t*(3-2*t);
+const mix=(a,b,t)=>a+(b-a)*t;
+const span=(p,a,b)=>ss(cl((p-a)/(b-a),0,1));
+
+/* Dunia digambar sekali pada ukuran asli gambar, lalu hanya digeser & diskalakan */
+const BW=2800;let BH=BW/A;
+const world=$('#world'),camEl=$('#cam'),fg=$('#fg'),stage=$('#stage'),scroller=$('#scroller');
+world.style.width=BW+'px';world.style.height=BH+'px';
+let Wb=0,Hb=0,sw=0,sh=0,shK=0,maxScroll=1,step=1;const STEP_VH=1.25;
+/* Tahap setinggi layar penuh (100lvh) agar tidak ada sisa kosong di bawah saat bilah alamat HP bersembunyi;
+   jarak scroll dan batas bawah teks tetap memakai tinggi layar kecil (100svh) agar adegan tidak bergeser dan
+   teks tidak tertutup bilah alamat (ADR-027). */
+const ukurKecil=document.createElement('div');ukurKecil.id='ukurKecil';ukurKecil.setAttribute('aria-hidden','true');document.body.appendChild(ukurKecil);
+/* Titik henti scroll: satu per adegan. Browser (iPhone Safari, Chrome, Mi Browser) yang menghentikan gesekan
+   tepat di titik berikutnya, termasuk saat jari masih menahan layar atau momentum masih berjalan (ADR-013). */
+/* Hanya di layar sentuh (pointer kasar): roda mouse/trackpad tetap memakai penyelarasan JS di bawah, karena
+   snap bawaan Chrome mengembalikan satu putaran roda ke adegan terdekat. */
+const SNAP=!!(window.CSS&&CSS.supports&&CSS.supports('scroll-snap-type','y mandatory')&&matchMedia('(pointer:coarse)').matches);
+const titik=Array.from({length:N},()=>{const d=document.createElement('div');d.className='titik';d.setAttribute('aria-hidden','true');scroller.appendChild(d);return d;});
+const snapOn=on=>document.documentElement.classList.toggle('snap',SNAP&&on);
+/* Pengaman: sebagian browser HP (mis. Mi Browser) menghitung 100lvh/100vh lebih pendek dari layar yang terlihat.
+   Tahap dibuat setidaknya setinggi tinggi jendela terbesar yang pernah terlihat pada lebar ini (tidak pernah menyusut,
+   jadi keyboard atau bilah alamat tidak membuatnya berkedip). Diatur ulang bila lebar berubah, mis. HP diputar. Dicek juga saat scroll, karena sebagian browser HP
+   tidak mengirim resize ketika bilah alamat bersembunyi (ADR-028). */
+let tinggiMaks=0,lebarTerakhir=0;
+const penuhkan=()=>{const w=innerWidth,h=Math.round(Math.max(innerHeight||0,document.documentElement.clientHeight||0));
+  if(w!==lebarTerakhir){lebarTerakhir=w;tinggiMaks=0;stage.style.minHeight='';}
+  if(h>tinggiMaks){tinggiMaks=h;stage.style.minHeight=h+'px';}};
+penuhkan();
+const size=()=>{sw=stage.clientWidth;sh=stage.clientHeight;shK=Math.min(sh,ukurKecil.offsetHeight||sh);Wb=Math.max(sw,sh*A);Hb=Wb/A;step=Math.max(1,shK*STEP_VH);maxScroll=step*(N-1);titik.forEach((d,k)=>{d.style.top=(k*step)+'px';});};
+/* Jarak scroll per adegan diukur dari tinggi layar kecil (100svh) yang tidak berubah saat bilah alamat HP
+   muncul/hilang, jadi posisi tiap adegan tetap dan teks tidak memudar lalu muncul ulang (ADR-012). */
+scroller.style.height=CSS.supports&&CSS.supports('height','1svh')?`calc(${(N-1)*STEP_VH*100}svh + 100lvh)`:`${(N-1)*STEP_VH*100+100}vh`;
+
+/* Teks: tiap baris muncul bergantian */
+document.querySelectorAll('.ov:not(.glass)').forEach(el=>[...el.children].forEach(c=>{if(c.tagName!=='P')return;
+  if(!c.children.length){const v=c.textContent;c.replaceChildren(Object.assign(document.createElement('span'),{className:'hl'}));tulis(c,v);return;}   // teks polos: sorotan per baris
+  const h=document.createElement('span');h.className='hl';while(c.firstChild)h.appendChild(c.firstChild);c.appendChild(h);}));
+/* Lapisan kabut: salinan teks di belakang, digambar penuh lalu dibuat transparan sekali, jadi tidak ada bagian yang menumpuk */
+document.querySelectorAll('.ov:not(.glass)').forEach(el=>{const bg=document.createElement('div');bg.className='mistbg';bg.setAttribute('aria-hidden','true');const inner=document.createElement('div');[...el.children].forEach(c=>{const k=c.cloneNode(true);[k,...k.querySelectorAll('[id]')].forEach(n=>{if(n.id){n.dataset.cid=n.id;n.removeAttribute('id');}});if(k.tagName!=='P')k.style.visibility='hidden';inner.appendChild(k);});bg.appendChild(inner);el.prepend(bg);});
+const ovs=[...document.querySelectorAll('.ov')].map(el=>({el,k:+el.dataset.s,a:-1,kids:[...el.children],id:'s'+el.dataset.s+(el.dataset.two?'b':el.dataset.tag?'t':''),tag:!!el.dataset.tag,glass:el.classList.contains('glass'),top0:el.style.top}));
+window.__ovsSiap=true;
+/* kotak hashtag tanpa posisi pilihan menempel tepat di bawah kotak di atasnya (ADR-016) */
+const JANGKAR={s0t:'.ov[data-two]',s8t:'.ov[data-s="8"]:not([data-tag])'};
+
+/* ---------- Tampilan dari /edit (ADR-014): gambar pengganti, titik kamera tiap adegan, posisi kotak teks ---------- */
+const SHOTS0=SHOTS.map(o=>({...o}));
+const imgUtama=world.querySelector('img');
+function aturRasio(nw,nh){if(!nw||!nh)return;const a=nw/nh;if(Math.abs(a-A)<1e-3)return;A=a;BH=BW/A;world.style.height=BH+'px';size();}
+imgUtama.addEventListener('load',()=>aturRasio(imgUtama.naturalWidth,imgUtama.naturalHeight));
+/* Link Drive dicoba langsung dulu; bila Google menolak, gambar diambil lewat Apps Script lalu dijadikan Blob */
+const DRIVE_ID=/(?:lh3\.googleusercontent\.com\/d\/|drive\.google\.com\/(?:uc\?(?:[^#]*&)?id=|file\/d\/|thumbnail\?(?:[^#]*&)?id=))([\w-]{20,80})/;
+/* browser lama tanpa WEBP: lukisan bawaan dimuat ulang sebagai JPG */
+const cadanganJpg=img=>{if(!img.dataset.jpg&&/\.webp$/.test(img.getAttribute('src')||'')){img.dataset.jpg='1';img.src=img.getAttribute('src').replace(/\.webp$/,'.jpg');}};
+function pasangGambar(img,url,awal){
+  const u=url||awal;if(!img||img.dataset.u===u)return;img.dataset.u=u;
+  const balik=()=>{if(img.dataset.u===u)img.src=awal;};
+  const m=url&&DRIVE_ID.exec(url);
+  img.onerror=!url?()=>{img.onerror=null;cadanganJpg(img);}:()=>{img.onerror=null;
+    if(!m||!DATA.sheetUrl)return balik();
+    fetch(DATA.sheetUrl+'?action=gambar&id='+m[1]).then(r=>r.json()).then(j=>{if(!j||!j.ok)throw 0;const b=atob(j.data),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);if(img.dataset.u===u)img.src=URL.createObjectURL(new Blob([a],{type:j.mime||'image/jpeg'}));}).catch(balik);};
+  img.src=u;
+}
+function terapkanKamera(){SHOTS.forEach((o,i)=>{const v=TEKS.kamera(((DATA.kamera||[])[i])||'');Object.assign(o,v||SHOTS0[i]);});}
+const modeLayar=()=>(sw||innerWidth)<760?'hp':'laptop';
+/* posisi "x,y" = tengah kotak & tepi atasnya dalam % layar; kotak dijaga tetap di dalam layar */
+/* Jarak aman (ADR-017): kotak tulisan ≥ 16 px dari tepi kiri/kanan; di HP 72 px terbawah dikosongkan untuk tombol musik */
+const TEPI=16,bawahAman=()=>sw<760?72:12;
+function posisikan(){
+  if(!ovs)return;const P=((DATA.posisi||{})[modeLayar()])||{},B=bawahAman();
+  const kiriKanan=(el,cx)=>{const w=el.offsetWidth;return cl(cx,w/2+TEPI,Math.max(w/2+TEPI,sw-w/2-TEPI))+'px';};
+  ovs.forEach(o=>{const el=o.el,v=TEKS.posisi(P[o.id]||'');
+    if(el.style.display==='none')return;
+    if(!v&&o.tag){const a=document.querySelector(JANGKAR[o.id]);if(!a)return;
+      const h=el.offsetHeight,ar=a.getBoundingClientRect(),sr=stage.getBoundingClientRect();
+      el.style.right='auto';el.style.transform='translateX(-50%)';
+      el.style.left=kiriKanan(el,ar.left-sr.left+ar.width/2);
+      el.style.top=cl(a.offsetTop+a.offsetHeight+6,0,Math.max(0,shK-h-B))+'px';delete el.dataset.pos;return;}
+    if(!v){if(el.dataset.pos){el.style.left=el.style.right=el.style.transform='';delete el.dataset.pos;}
+      /* posisi bawaan: naik sedikit bila menabrak area tombol musik */
+      el.style.top=o.top0;if(!o.glass){const h=el.offsetHeight;if(el.offsetTop+h>shK-B)el.style.top=Math.max(0,shK-B-h)+'px';}
+      return;}
+    el.style.right='auto';el.style.transform='translateX(-50%)';
+    const h=el.offsetHeight;
+    el.style.left=kiriKanan(el,v.x/100*sw);
+    el.style.top=cl(v.y/100*shK,0,Math.max(0,shK-h-B))+'px';el.dataset.pos='1';});
+}
+function terapkanTampilan(){
+  const G=DATA.gambar||{};
+  pasangGambar(imgUtama,G.utama,'/tema/lukisan/img/scene.webp');
+  const D=G.dari||{};let ref=imgUtama;
+  LAPIS.forEach(l=>{const url=G[l.nm]||'',d=String(D[l.nm]||'');
+    l.s=l.nm==='duduk'?(d==='0'?-1:/^([2-9]|10)$/.test(d)?+d-1:5):(url&&/^([2-9]|10)$/.test(d)?+d-1:-1);
+    l.im.hidden=l.s<0;if(l.s<0)return;
+    /* gambar 2–5 baru diunduh setelah gambar 1 tampil, supaya undangan cepat terbuka di internet lambat (ADR-017) */
+    const pasang=()=>pasangGambar(l.im,url,l.nm==='duduk'?'/tema/lukisan/img/scene-duduk.webp':'/tema/lukisan/img/scene.webp');
+    if(imgUtama.complete&&imgUtama.naturalWidth)pasang();else imgUtama.addEventListener('load',pasang,{once:true});});
+  /* urutan tumpukan = urutan adegan mulai, tepat di atas gambar 1 (di bawah hiasan lain) */
+  LAPIS.filter(l=>l.s>=0).sort((a,b)=>a.s-b.s).forEach(l=>{ref.after(l.im);ref=l.im;});
+  terapkanKamera();posisikan();
+}
+const hint=$('#hint');
+
+/* Jalur kamera ala crane: menyorot mundur di tengah perpindahan, lalu maju ke subjek */
+const zoom=c=>Math.max(1,Math.min(sh/(c.h*Hb),sw/(c.w*Wb)));
+const camAt=p=>{
+  const i=Math.min(N-2,Math.floor(p));const u=cl((p-i-.1)/.8,0,1);
+  const a=SHOTS[i],b=SHOTS[i+1];
+  const tp=sine(u);                               // geser
+  const za=Math.log(zoom(a)),zb=Math.log(zoom(b));
+  const dist=Math.hypot((b.x-a.x)*A,b.y-a.y);
+  const lift=Math.min(.5,dist*.8)*Math.sin(Math.PI*u);  // mundur di tengah jalan
+  const tz=sine(u);
+  return{x:mix(a.x,b.x,tp),y:mix(a.y,b.y,tp),s:Math.max(1,Math.exp(mix(za,zb,tz)-lift))};
+};
+
+let lastRT=0,lastScrollT=-9;
+const render=(p,t,vel)=>{
+  const c=camAt(p);
+  /* kamera bernapas: goyangan halus seperti dipegang tangan */
+  const br=reduce?0:1;
+  const s=c.s*(1+.012*br*Math.sin(t*.45));
+  const x=c.x+br*(.0035*Math.sin(t*.31)+.0015*Math.sin(t*.83))/s;
+  const y=c.y+br*(.0025*Math.sin(t*.27+1)+.001*Math.sin(t*.71))/s;
+  const W=Wb*s,H=Hb*s;
+  const tx=cl(sw/2-x*W,sw-W,0),ty=cl(sh/2-y*H,sh-H,0);
+  world.style.transform=`translate3d(${tx}px,${ty}px,0) scale(${W/BW})`;
+  /* miring sedikit mengikuti arah gerak */
+  const dx=(camAt(Math.min(N-1,p+.01)).x-c.x)/.01*vel;
+  const r=reduce?0:cl(dx*1.6,-1.1,1.1);
+  camEl.style.transform=`rotate(${r}deg) scale(${1+Math.abs(r)*.03})`;
+  /* lapisan depan bergerak lebih cepat (parallax) */
+  fg.style.transform=`translate3d(${-((x*W*.45)%900)}px,${(y-.5)*-40}px,0)`;
+  const dtO=lastRT?Math.min(.05,Math.max(0,t-lastRT)):0;lastRT=t;const cur=Math.round(T);const settled=Math.abs(T-P)<.7&&Math.abs(T-cur)<.02;ovs.forEach(o=>{const on=settled&&o.k===cur;o.v=cl((o.v||0)+(on?dtO/1.4:-dtO/.3),0,1);let a=Math.round(o.v*100)/100;if(a===o.a)return;o.a=a;o.el.style.opacity=o.el.classList.contains('glass')?a:(a>0?1:0);o.el.classList.toggle('on',a>.6);
+    const n=o.kids.length;o.kids.forEach((k,j)=>{const lag=n>1?j/(n-1)*.35:0;const b=cl((a-lag)/(1-.35*(n>1)),0,1);const e=ss(b);k.style.opacity=e;k.style.transform=`translate3d(0,${(1-e)*14}px,0)`;});});
+  hint.style.opacity=cl(1-p/.25,0,1);
+  for(const l of LAPIS)if(l.s>=0)l.im.style.opacity=span(p,l.s-.96,l.s-.66);
+};
+
+/* Kupu-kupu pemandu: ikut terbang saat di-scroll, lalu mengelilingi tulisan saat scroll berhenti.
+   Ekornya benang tipis berliku + serbuk titik biru. */
+const FX=(()=>{
+  if(reduce)return{step(){},poke(){}};
+  const wing='<path d="M60 46C64 26 82 6 104 4C116 3 118 14 112 26C104 40 86 48 62 50Z" fill="url(#bfg)" stroke="#dcefff" stroke-width=".7"/><path d="M61 52C78 50 96 56 100 70C103 84 90 94 78 88C68 82 63 68 61 56Z" fill="url(#bfg)" stroke="#dcefff" stroke-width=".7"/><path d="M62 49L102 10M62 48L94 22M62 47L84 16M63 54L94 70M62 56L82 86" stroke="#2a5fae" stroke-width=".5" opacity=".45" fill="none"/><g fill="#fff" opacity=".85"><circle cx="96" cy="14" r="1.3"/><circle cx="88" cy="24" r=".8"/><circle cx="104" cy="20" r=".9"/><circle cx="86" cy="72" r="1"/><circle cx="92" cy="80" r=".7"/><circle cx="78" cy="30" r=".7"/></g>';
+  const bf=document.createElement('div');bf.id='bf';bf.setAttribute('aria-hidden','true');
+  bf.innerHTML=`<svg viewBox="0 0 120 100"><defs><radialGradient id="bfg" gradientUnits="userSpaceOnUse" cx="60" cy="50" r="58"><stop offset="0" stop-color="#1c4fa6"/><stop offset=".35" stop-color="#3f88d8"/><stop offset=".7" stop-color="#9fd0f4"/><stop offset="1" stop-color="#eef8ff"/></radialGradient><radialGradient id="bfh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#a9d6fa" stop-opacity=".45"/><stop offset="1" stop-color="#a9d6fa" stop-opacity="0"/></radialGradient></defs><circle cx="60" cy="50" r="52" fill="url(#bfh)"/><g class="wl"><g transform="translate(120,0) scale(-1,1)">${wing}</g></g><g class="wr">${wing}</g><ellipse cx="60" cy="57" rx="2.2" ry="12" fill="#1b2f5c"/><circle cx="60" cy="43" r="2.8" fill="#1b2f5c"/><path d="M59 41Q53 26 46 19M61 41Q67 26 74 19" stroke="#1b2f5c" stroke-width=".9" fill="none" stroke-linecap="round"/><circle cx="46" cy="19" r="1.6" fill="#1b2f5c"/><circle cx="74" cy="19" r="1.6" fill="#1b2f5c"/></svg>`;
+  const cv=document.createElement('canvas');cv.id='trail';cv.setAttribute('aria-hidden','true');
+  /* kupu-kupu & jejaknya terbang di belakang kotak tulisan, tidak menutupi teks (ADR-017) */
+  const ovPertama=stage.querySelector('.ov');stage.insertBefore(cv,ovPertama);stage.insertBefore(bf,ovPertama);
+  const ctx=cv.getContext('2d');let dpr=1,cw=0,ch=0;
+  const fit=()=>{dpr=Math.min(2,devicePixelRatio||1);cw=stage.clientWidth;ch=stage.clientHeight;cv.width=cw*dpr;cv.height=ch*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};
+  new ResizeObserver(fit).observe(stage);fit();
+  const COLS=['#1f6fd0','#3a8ee0','#7cc3f0','#bfe6ff','#ffffff','#5fb0ea'];
+  const dust=[],hist=[];
+  let x=-80,y=0,vx=0,vy=0,ang=20,th=0,lastPoke=-9,emit=0,fast=null,born=false;
+  const poke=()=>{lastPoke=performance.now()/1000;};
+  const rectOf=k=>{const o=ovs.find(q=>q.k===k);if(!o)return null;const r=o.el.getBoundingClientRect(),s=stage.getBoundingClientRect();return{l:r.left-s.left,t:r.top-s.top,w:r.width,h:r.height};};
+  const step=(dt,now)=>{
+    if(!born){born=true;y=ch*.8;}
+    const moving=now-lastPoke<.35||Math.abs(T-P)>.03;
+    const r=rectOf(Math.round(T))||{l:cw*.3,t:ch*.3,w:cw*.4,h:ch*.2};
+    const cx=r.l+r.w/2,cy=r.t+r.h/2;
+    const pad=moving?46:26;
+    const rx=Math.min(cw/2-24,r.w/2+pad),ry=Math.min(ch/2-24,r.h/2+pad);
+    th+=dt*(moving?2.1:.95);
+    let tx=cx+rx*Math.cos(th),ty=cy+ry*Math.sin(th)*.92;
+    ty-=cl(V*120,-ch*.18,ch*.18);
+    tx=cl(tx,24,cw-24);ty=cl(ty,24,ch-24);
+    const k=moving?16:11,c=2*Math.sqrt(k)*.72;
+    vx+=(k*(tx-x)-c*vx)*dt;vy+=(k*(ty-y)-c*vy)*dt;
+    const sp=Math.hypot(vx,vy),mx=900;if(sp>mx){vx*=mx/sp;vy*=mx/sp;}
+    x+=vx*dt;y+=vy*dt;
+    const want=sp>25?Math.atan2(vy,vx)*180/Math.PI+90:ang*.96;
+    let d=((want-ang+540)%360)-180;ang+=d*Math.min(1,dt*7);
+    const f=sp>160;if(f!==fast){fast=f;bf.classList.toggle('hover',!f);}
+    bf.style.opacity=1;
+    bf.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%) rotate(${ang}deg)`;
+    hist.push({x,y,t:now});while(hist.length&&now-hist[0].t>1.6)hist.shift();
+    emit+=dt*(sp>160?44:18);
+    while(emit>=1){emit--;const a=Math.random()*Math.PI*2,s=Math.random()*14;dust.push({x:x-vx*.03+(Math.random()-.5)*10,y:y-vy*.03+(Math.random()-.5)*10+8,vx:Math.cos(a)*s,vy:Math.sin(a)*s+6,life:0,max:1+Math.random()*1.4,r:.8+Math.random()*2.8,c:COLS[(Math.random()*COLS.length)|0],st:Math.random()<.08});}
+    ctx.clearRect(0,0,cw,ch);
+    /* benang tipis berliku */
+    for(let lane=0;lane<2;lane++){
+      for(let i=1;i<hist.length;i++){const p0=hist[i-1],p1=hist[i];const age=(now-p1.t)/1.6;const a=(1-age)*(lane?.5:.85);if(a<=0)continue;
+        const nx=-(p1.y-p0.y),ny=p1.x-p0.x,nl=Math.hypot(nx,ny)||1;const w=lane?Math.sin(p1.t*7+i*.35)*7*age*3:Math.sin(p1.t*4+i*.2)*3*age*2;
+        const w0=lane?Math.sin(p0.t*7+(i-1)*.35)*7*((now-p0.t)/1.6)*3:Math.sin(p0.t*4+(i-1)*.2)*3*((now-p0.t)/1.6)*2;
+        ctx.strokeStyle=`rgba(${lane?'95,165,225':'45,115,200'},${a})`;ctx.lineWidth=lane?.9:1.4;ctx.beginPath();
+        ctx.moveTo(p0.x+nx/nl*w0,p0.y+12+ny/nl*w0);ctx.lineTo(p1.x+nx/nl*w,p1.y+12+ny/nl*w);ctx.stroke();}
+    }
+    /* serbuk titik */
+    for(let i=dust.length-1;i>=0;i--){const q=dust[i];q.life+=dt;if(q.life>q.max){dust.splice(i,1);continue;}
+      q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.98;const a=1-q.life/q.max;ctx.globalAlpha=a;ctx.fillStyle=q.c;
+      ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,6.283);ctx.fill();
+      if(q.st){ctx.fillRect(q.x-q.r*3,q.y-.4,q.r*6,.8);ctx.fillRect(q.x-.4,q.y-q.r*3,.8,q.r*6);}}
+    ctx.globalAlpha=1;
+  };
+  return{step,poke};
+})();
+
+/* Inersia: pegas teredam kritis, kamera punya "berat" lalu meluncur berhenti */
+let P=0,V=0,T=0,last=0;
+const W_=2.4,VMAX=.5;   // kekakuan pegas & kecepatan maksimum kamera (adegan per detik)
+let curScene=0;
+/* posisi scroll → adegan; satu gesekan hanya boleh maju/mundur satu adegan */
+const readT=()=>{const f=cl(scrollY/maxScroll,0,1)*(N-1);return cl(f,curScene-1,curScene+1);};
+const loop=now=>{
+  const dt=Math.min(.05,(now-(last||now))/1000);last=now;
+  if(reduce){P=T;V=0;}else{const acc=W_*W_*(T-P)-2*W_*V;V=cl(V+acc*dt,-VMAX,VMAX);P+=V*dt;}
+  render(P,now/1000,V);
+  FX.step(dt,now/1000);
+  requestAnimationFrame(loop);
+};
+/* Satu gesekan = satu adegan: saat scroll berhenti di tengah, halaman meluncur ke adegan berikutnya/sebelumnya */
+let lastY=scrollY,dir=0,idle=0,auto=false;
+const settle=()=>{
+  const f=scrollY/step;
+  let k=curScene;
+  if(dir>0&&f>curScene+.05)k=curScene+1;else if(dir<0&&f<curScene-.05)k=curScene-1;
+  k=cl(k,0,N-1);curScene=k;T=k;const y=Math.round(k*step);
+  if(Math.abs(y-scrollY)>2){auto=true;scrollTo({top:y,behavior:reduce?'auto':'smooth'});}
+};
+/* Formulir di HP (ADR-008): saat kolom diisi, keyboard menggeser/mengubah ukuran layar.
+   Adegan dikunci supaya halaman tidak pindah, dan kartu formulir menyesuaikan tinggi layar yang tersisa. */
+let lock=false,unlockT=0;
+const isField=el=>el&&el.matches&&el.matches('input,textarea,select')&&el.closest('.ov');
+const formOv=document.querySelector('.ov[data-s="7"]');
+const fitForm=()=>{const vv=window.visualViewport;formOv.style.maxHeight=lock&&vv?Math.max(240,Math.round(vv.height*.94))+'px':'';};
+document.addEventListener('focusin',e=>{if(!isField(e.target))return;clearTimeout(unlockT);if(!lock){lock=true;curScene=Math.round(T);T=curScene;snapOn(false);}fitForm();});
+/* Ukuran layar berubah (keyboard, putar HP): tetap di adegan yang sama, posisi scroll disesuaikan */
+let rsT=0;
+const resnap=()=>{size();posisikan();if(!Number.isFinite(P)||!Number.isFinite(T)){T=P=curScene;V=0;}if(lock)return;const w=.4-(performance.now()/1000-lastScrollT);if(w>0){clearTimeout(rsT);rsT=setTimeout(resnap,w*1000+60);return;}T=curScene;const y=Math.round(curScene*step);if(Math.abs(scrollY-y)>2){auto=true;scrollTo({top:y});}lastY=y;};
+document.addEventListener('focusout',()=>{clearTimeout(unlockT);unlockT=setTimeout(()=>{if(isField(document.activeElement))return;lock=false;fitForm();snapOn(true);resnap();},350);});
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(!lock)return;fitForm();const a=document.activeElement;if(isField(a))a.scrollIntoView({block:'nearest'});});
+addEventListener('scroll',()=>{if(innerHeight>tinggiMaks)penuhkan();if(lock){lastY=scrollY;return;}T=readT();FX.poke();lastScrollT=performance.now()/1000;const d=scrollY-lastY;if(Math.abs(d)>.5&&!auto)dir=Math.sign(d);lastY=scrollY;
+  clearTimeout(idle);idle=setTimeout(()=>{auto=false;if(SNAP&&!lock){curScene=cl(Math.round(scrollY/step),0,N-1);T=readT();return;}settle();},SNAP?120:170);},{passive:true});
+
+addEventListener('resize',penuhkan);if(window.visualViewport)visualViewport.addEventListener('resize',penuhkan);
+const ro=new ResizeObserver(resnap);ro.observe(stage);addEventListener('resize',resnap);
+size();terapkanTampilan();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>posisikan());snapOn(true);curScene=Math.round(cl(scrollY/maxScroll,0,1)*(N-1));T=P=readT();requestAnimationFrame(loop);
+
+/* ---------- Mode pratinjau untuk /edit (ADR-014) ---------- */
+if(PRATINJAU_MODE){
+  document.documentElement.classList.add('pratinjau');
+  /* formulir tidak mengirim apa pun dari pratinjau */
+  document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();$('#f-info').textContent='Pratinjau: kiriman tidak disimpan.';},true);
+  const api={onPosisi:null,onAdegan:null,
+    terapkan(teks){TEKS.apply(DATA,teks||{});t0=new Date(DATA.mulai);isi();terapkanTampilan();},
+    ke(k){k=cl(Math.round(k)||0,0,N-1);curScene=k;T=P=k;V=0;snapOn(false);scrollTo(0,Math.round(k*step));lastY=scrollY;ovs.forEach(o=>{o.v=o.k===k?1:0;o.a=-1;});setTimeout(()=>snapOn(!lock),80);},
+    adegan:()=>curScene,mode:modeLayar,
+    lapisan:()=>LAPIS.map(l=>({nm:l.nm,s:l.s,tersembunyi:l.im.hidden,opasitas:l.im.style.opacity})),
+    ukuran:()=>({sw,sh,Wb,Hb,A}),rasio:()=>A,
+    kameraAwal:()=>SHOTS0.map(o=>[o.x,o.y,o.w,o.h]),
+    /* posisi kotak teks saat ini sebagai "x,y" (tengah & tepi atas, % layar) */
+    posisiKotak(id){const o=ovs.find(q=>q.id===id);if(!o)return '';const r=o.el.getBoundingClientRect();return Math.round((r.left+r.width/2)/sw*1000)/10+','+Math.round(o.el.offsetTop/sh*1000)/10;}};
+  window.PRATINJAU=api;
+  /* pegangan "Geser" di atas tiap kotak teks: seret untuk memindah, hasilnya dikirim ke editor */
+  ovs.forEach(o=>{const h=document.createElement('button');h.type='button';h.className='pegang';h.textContent='⠿ Geser';h.setAttribute('aria-label','Geser kotak teks');o.el.appendChild(h);
+    let mulai=null;
+    h.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();h.setPointerCapture(e.pointerId);const r=o.el.getBoundingClientRect();mulai={x:e.clientX,y:e.clientY,cx:r.left+r.width/2,top:o.el.offsetTop};o.el.style.right='auto';o.el.style.transform='translateX(-50%)';o.el.style.left=mulai.cx+'px';o.el.style.top=mulai.top+'px';o.el.dataset.pos='1';});
+    h.addEventListener('pointermove',e=>{if(!mulai)return;const w=o.el.offsetWidth,hh=o.el.offsetHeight;o.el.style.left=cl(mulai.cx+e.clientX-mulai.x,w/2+TEPI,Math.max(w/2+TEPI,sw-w/2-TEPI))+'px';o.el.style.top=cl(mulai.top+e.clientY-mulai.y,0,Math.max(0,sh-hh-bawahAman()))+'px';});
+    const lepas=()=>{if(!mulai)return;mulai=null;const x=Math.round(parseFloat(o.el.style.left)/sw*1000)/10,y=Math.round(parseFloat(o.el.style.top)/sh*1000)/10;
+      const m=modeLayar(),v=x+','+y;DATA.posisi[m][o.id]=v;if(api.onPosisi)api.onPosisi('posisi.'+m+'.'+o.id,v);};
+    h.addEventListener('pointerup',lepas);h.addEventListener('pointercancel',lepas);});
+  let akhir=-1;setInterval(()=>{if(curScene!==akhir){akhir=curScene;if(api.onAdegan)api.onAdegan(akhir);}},250);
+}
+
+const cols=['#8c86c8','#ffffff','#5d7fb3','#c9c6ee','#ffffff','#a9b8e0'];
+$('#petals').innerHTML=Array.from({length:14},(_,i)=>`<span style="left:${(i*7.3+3)%100}%;background:${cols[i%cols.length]};animation-duration:${9+(i*1.7)%8}s;animation-delay:-${(i*2.3)%12}s"></span>`).join('');
+
+const prev={};
+const put=(id,v)=>{if(prev[id]!==v){prev[id]=v;$('#cd-'+id).textContent=v;}};
+/* Hari H & sesudahnya (ADR-017): hitung mundur diganti pesan, menurut tanggal di Jakarta */
+const tglWIB=d=>d.toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'});
+let tahap='';
+const aturTahap=()=>{const now=new Date(),t=now<t0?'hitung':tglWIB(now)===tglWIB(t0)?'hariH':'sesudah';
+  if(t===tahap)return;tahap=t;const hit=t==='hitung';
+  document.querySelectorAll('.count,[data-f="hitungMundur"]').forEach(e=>{e.style.display=hit?'':'none';});
+  const isi=hit?'':(t==='hariH'?DATA.hariH:DATA.sesudahAcara)||'';
+  byId('cd-pesan',isi);document.querySelectorAll('#cd-pesan,[data-cid="cd-pesan"]').forEach(pp=>{pp.style.display=hit?'none':'';});};   // sorotan per baris & salinan kabut ikut (ADR-032)
+window.__aturTahap=()=>{tahap='';aturTahap();};
+const tick=()=>{aturTahap();if(tahap!=='hitung')return;let ms=Math.max(0,t0-new Date());const d=Math.floor(ms/864e5);ms-=d*864e5;const h=Math.floor(ms/36e5);ms-=h*36e5;const m=Math.floor(ms/6e4);put('d',d);put('h',h);put('m',m);put('s',Math.floor((ms-m*6e4)/1e3));};
+tick();setInterval(tick,1000);
+
+
+$('#accs').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const no=DATA.rekening[b.dataset.i].no;try{await navigator.clipboard.writeText(no.replace(/\s/g,''));b.textContent='Tersalin';}catch(err){b.textContent='Salin manual: '+no;}setTimeout(()=>b.textContent='Salin nomor',2500);});
+const modal=$('#modal');
+$('#bukaKado').addEventListener('click',()=>{modal.classList.add('show');$('#tutup').focus();});
+$('#tutup').addEventListener('click',()=>{modal.classList.remove('show');$('#bukaKado').focus();});
+modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show');});
+addEventListener('keydown',e=>{if(e.key==='Escape')modal.classList.remove('show');});
+if(!PRATINJAU_MODE){TEKS.fetchLive(DATA).then(n=>{if(n){t0=new Date(DATA.mulai);isi();terapkanTampilan();}});
+TEKS.fetchTamu(DATA,gId).then(t=>{if(t&&(!tamuSheet||t.nama!==tamuSheet.nama||t.alamat!==tamuSheet.alamat)){tamuSheet=t;isi();}});}
+}
+</script>
+<script type="module" src="/tema/lukisan/js/platform.js"></script>
+</body>
+</html>
