@@ -41,9 +41,11 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Sintaks JavaScript
-        run: for f in public/js/*.js tests/*.mjs; do node --check "$f"; done
+        run: for f in public/js/*.js public/tema/*/js/*.js tests/*.mjs; do node --check "$f"; done
       - name: Uji template tema (ADR-008 K7)
         run: node --test tests/themes.test.mjs
+      - name: Uji tema Lukisan Taman (ADR-015)
+        run: node --test tests/lukisan.test.mjs
 
   rules:
     name: Uji aturan Firestore (ADR-002)

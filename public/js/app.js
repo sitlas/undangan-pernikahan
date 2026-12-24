@@ -1,6 +1,6 @@
 import { db, auth } from "./firebase.js";
 import { wedding as SAMPLE } from "./config.js";
-import { THEMES, DEFAULT_THEME, resolveTheme, resolveCustom, applyTheme, decodeLab } from "./themes.js";
+import { THEMES, DEFAULT_THEME, resolveTheme, resolveCustom, applyTheme, decodeLab, isLukisan } from "./themes.js";
 import { resolveAnim, decodeAnim, applyAnim, isKustomId } from "./anim.js";
 import { drawRonce } from "./ronce.js";
 import { cleanMedia, driveImageUrls, driveAudioUrls, youTubeEmbed, youTubeThumb } from "./media.js";
@@ -27,6 +27,15 @@ const params = new URLSearchParams(location.search);
 // Undangan dibuka di /u/{slug} (ADR-009 K2).
 const slug = (location.pathname.match(/^\/u\/([a-z0-9-]{3,40})\/?$/) || [])[1] || "";
 const themeKey = `theme:${slug}`;
+
+// Tema Lukisan Taman punya halaman sendiri /l/{slug} (ADR-015). Pindah secepatnya bila cache perangkat
+// atau pratinjau ?tema= menunjuk tema itu; dokumen undangan diperiksa lagi di bawah.
+const keLukisan = () => location.replace(`/l/${slug}${location.search}${location.hash}`);
+if (slug && params.get("lab") !== "1"
+    && (params.get("tema") ? isLukisan(params.get("tema")) : isLukisan(store.get(themeKey)?.template))) {
+  keLukisan();
+  await new Promise(() => {});
+}
 
 /* ---------- Tema (ADR-008) ---------- */
 // Urutan: ?lab=1 (simulasi Lab tema) → ?tema= (pratinjau) → cache perangkat → tema di dokumen undangan.
@@ -162,6 +171,7 @@ if (!labMode) {
   if (!previewId) {
     const t = { template: INV.theme?.template || DEFAULT_THEME, colors: INV.theme?.colors || {}, anim: INV.theme?.anim || null };
     store.set(themeKey, t);
+    if (isLukisan(t.template)) { keLukisan(); await new Promise(() => {}); }
     setTheme(t);
   }
   setAnim(INV.theme?.anim);

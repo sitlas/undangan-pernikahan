@@ -8,7 +8,8 @@
     "ignore": ["firebase.json", "**/.*"],
     "cleanUrls": true,
     "rewrites": [
-      { "source": "/u/**", "destination": "/undangan.html" }
+      { "source": "/u/**", "destination": "/undangan.html" },
+      { "source": "/l/**", "destination": "/lukisan.html" }
     ],
     "headers": [
       {
@@ -18,6 +19,10 @@
       {
         "source": "**/*.@(js|css)",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
+        "source": "/tema/lukisan/img/**",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
       }
     ]
   },

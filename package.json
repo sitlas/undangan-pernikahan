@@ -7,7 +7,8 @@
     "test:tema": "node --test tests/themes.test.mjs",
     "matriks": "python3 tools/matriks.py",
     "hooks:install": "git config core.hooksPath .githooks",
-    "serve": "firebase emulators:start"
+    "serve": "firebase emulators:start",
+    "test:lukisan": "node --test tests/lukisan.test.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "5.0.2",

@@ -282,6 +282,35 @@ test("data: galeri, musik, dan video hanya berupa id yang valid", async () => {
   await assertFails(simpan({ gallery: "foto.jpg" }));
 });
 
+// ---------- Tema Lukisan Taman (ADR-015) ----------
+test("tema lukisan: pemilik bisa memilih lukisan-taman", async () => {
+  await seed("andi-sinta", "active", "uid-andi");
+  const r = doc(andi(), "invitations", "andi-sinta");
+  await assertSucceeds(updateDoc(r, { theme: theme({ template: "lukisan-taman" }), updatedAt: serverTimestamp() }));
+});
+
+test("data.lukisan: gambar id Drive, kamera ≤ 10, tulisan tema yang dikenal saja", async () => {
+  await seed("andi-sinta", "active", "uid-andi");
+  const r = doc(andi(), "invitations", "andi-sinta");
+  const simpan = l => updateDoc(r, { data: data({ lukisan: l }), updatedAt: serverTimestamp() });
+  const fid = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345";
+  await assertSucceeds(simpan({
+    gambar: { utama: fid, duduk: "" },
+    kamera: [".53,.14,.16,.4", "", "", "", "", "", "", "", "", ""],
+    teks: { ayat: "Kasih itu sabar.", ayatSumber: "1 Korintus 13:4", hashtag: "#AndiSinta", hashtagDi: "keduanya" }
+  }));
+  await assertSucceeds(simpan({}));
+  await assertFails(simpan({ gambar: { utama: "https://contoh.com/lukisan.jpg" } }));
+  await assertFails(simpan({ gambar: { g9: fid } }));
+  await assertFails(simpan({ kamera: Array.from({ length: 11 }, () => "") }));
+  await assertFails(simpan({ teks: { judulBaru: "x" } }));
+  await assertFails(simpan({ teks: { hashtag: "x".repeat(161) } }));
+  await assertFails(simpan({ teks: { hashtagDi: "tengah" } }));
+  await assertFails(simpan({ teks: { ayat: 5 } }));
+  await assertFails(simpan({ css: "body{}" }));
+  await assertFails(simpan("lukisan"));
+});
+
 // ---------- RSVP ----------
 test("rsvp: tamu bisa kirim ke undangan active, tidak ke pending/suspended", async () => {
   await seed("aktif", "active");

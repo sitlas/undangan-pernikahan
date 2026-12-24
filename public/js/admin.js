@@ -1,6 +1,6 @@
 import { db, auth } from "./firebase.js";
 import { wedding as SAMPLE, roles } from "./config.js";
-import { THEMES, DEFAULT_THEME, resolveTheme, applyTheme } from "./themes.js";
+import { THEMES, DEFAULT_THEME, resolveTheme, applyTheme, isLukisan } from "./themes.js";
 import { ANIM, resolveAnim, compactAnim, encodeAnim } from "./anim.js";
 import { buildEditor, starterData } from "./editor.js";
 import {
@@ -444,6 +444,8 @@ $("#data-save").addEventListener("click", async () => {
   let data;
   try { data = editorRead(); }
   catch (err) { return setStatus(st, err.message, "err"); }
+  // Pengaturan tema lukisan (ADR-015) belum punya formulir di tab Data; jangan sampai terhapus saat menyimpan.
+  if (INV.data?.lukisan) data.lukisan = INV.data.lukisan;
   const b = $("#data-save");
   b.disabled = true;
   setStatus(st, "Menyimpan…");
@@ -513,6 +515,10 @@ function renderTheme() {
       el("span", { className: "val", textContent: sel.colors[k] || "bawaan" }), reset);
   }));
   renderAnim();
+  // Tema Lukisan Taman (ADR-015) punya tampilan sendiri: warna khusus & pilihan animasi tidak berlaku.
+  const lukisan = isLukisan(sel.template);
+  $(".theme-colors").hidden = $(".theme-anim").hidden = lukisan;
+  $("#theme-lukisan").hidden = !lukisan;
   $("#theme-preview").href = themeLink();
 }
 
@@ -557,10 +563,11 @@ $("#theme-save").addEventListener("click", async () => {
   const st = $("#theme-status");
   if (!INV || !sel) return;
   const theme = { template: sel.template };
+  const lukisan = isLukisan(sel.template);
   const colors = Object.fromEntries(COLOR_FIELDS.map(([k]) => [k, sel.colors[k]]).filter(([, v]) => v));
-  if (Object.keys(colors).length) theme.colors = colors;
+  if (Object.keys(colors).length && !lukisan) theme.colors = colors;
   const anim = compactAnim(sel.anim);
-  if (anim) theme.anim = anim;
+  if (anim && !lukisan) theme.anim = anim;
   const b = $("#theme-save");
   b.disabled = true;
   setStatus(st, "Menyimpan tema…");

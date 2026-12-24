@@ -15,15 +15,16 @@ fail() { echo "pre-push DITOLAK: $*" >&2; exit 1; }
 
 python3 tools/matriks.py --check >/dev/null || fail "docs/matriks/matriks-fitur.json tidak valid (python3 tools/matriks.py --check)"
 
-for f in public/js/*.js tests/*.mjs; do
+for f in public/js/*.js public/tema/*/js/*.js tests/*.mjs; do
   node --check "$f" 2>/dev/null || fail "sintaks JavaScript salah di $f"
 done
 
 node --test tests/themes.test.mjs >/dev/null 2>&1 || fail "uji template tema gagal (npm run test:tema): cek struktur, kontras, dan daftar di firestore.rules"
+node --test tests/lukisan.test.mjs >/dev/null 2>&1 || fail "uji tema Lukisan Taman gagal (npm run test:lukisan)"
 
 # Rahasia: kunci service account, private key, token. apiKey Firebase web memang publik (ADR-001).
 if git grep -nE '"private_key"|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|ghp_[A-Za-z0-9]{30,}|"type": *"service_account"' -- ':!*.md' ':!.githooks/*' ':!.claude/hooks/*' >/dev/null; then
   fail "ada yang mirip kunci rahasia di repo (lihat git grep di atas). Jangan commit kunci; deploy memakai Workload Identity (ADR-005)."
 fi
 
-echo "pre-push: matriks, sintaks, uji tema, dan pemindaian rahasia lulus."
+echo "pre-push: matriks, sintaks, uji tema & lukisan, dan pemindaian rahasia lulus."
