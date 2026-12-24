@@ -1,9 +1,9 @@
 {
  "meta": {
-  "gitRev": "50b063a7",
-  "lastSyncAt": "2026-12-24T08:07:11Z",
+  "gitRev": "2841c2ce",
+  "lastSyncAt": "2026-12-24T10:49:10Z",
   "repo": "undangan-pernikahan",
-  "gitSubject": "Merge pull request #11 from sitlas/track-matriks-super-biru",
+  "gitSubject": "Merge pull request #12 from sitlas/sitlas-patch-1",
   "sumber": "docs/matriks/matriks-fitur.json + ADR-001…ADR-012",
   "jadwal": {
    "keterangan": "Belum aktif: sinkron terjadwal dinyalakan setelah repo GitHub tersambung (fitur 4.8)",
@@ -1153,10 +1153,10 @@
    "tahap": "Sebagian",
    "rilis": "Belum",
    "fitur": "Tema Lukisan Taman (mesin lukisan bergerak)",
-   "kriteria": "Template lukisan-taman di tab Tema; /u/{slug} pindah ke /l/{slug} bila temanya lukisan (dan kembali bila bukan); isi dari invitations/{slug}.data (mempelai, 2 acara, rekening, penutup, maxPax, musik Drive); data.lukisan opsional (gambar Drive, kamera, tulisan tema); RSVP & ucapan ke subkoleksi undangan; layar memuat & pesan tidak ditemukan/belum aktif; isi terakhir disimpan di perangkat",
-   "batas": "Mesin disalin dari motion-web b0314e0; data.lukisan belum ada formulirnya (isi lewat Firebase Console); tanpa bingkai foto/ucapan suara/Sheet; lukisan bawaan menggambarkan Sitlas & Erwan (K-08)",
+   "kriteria": "Template lukisan-taman di tab Tema; /u/{slug} pindah ke /l/{slug} bila temanya lukisan (dan kembali bila bukan); isi dari invitations/{slug}.data (mempelai, 2 acara, rekening, penutup, maxPax, musik Drive); data.lukisan opsional (gambar Drive, kamera, tulisan tema); RSVP & ucapan ke subkoleksi undangan; layar memuat & pesan tidak ditemukan/belum aktif; isi terakhir disimpan di perangkat; galeri prewedding dari data.gallery sesudah akad & resepsi (kosong = dilewati), doa & ucapan sebelum penutup, kotak rekening mengunci halaman",
+   "batas": "Mesin disalin dari motion-web (ADR-035) dengan tools/salin-mesin-lukisan.py; data.lukisan belum ada formulirnya (isi lewat Firebase Console); tanpa bingkai foto/ucapan suara/Sheet; lukisan bawaan menggambarkan Sitlas & Erwan (K-08)",
    "rute": "/l/{slug} · /u/{slug} · /admin#tema",
-   "ref": "ADR-015",
+   "ref": "ADR-015 · ADR-016",
    "angka": "",
    "status": {
     "desain": "done",
@@ -1164,11 +1164,11 @@
     "fe": "done",
     "be": "na",
     "uji": "partial",
-    "prod": "todo"
+    "prod": "partial"
    },
    "pic": "",
-   "catatan": "tests/lukisan.test.mjs lulus lokal; uji aturan data.lukisan & template baru ditambah di tests/rules.test.mjs (menunggu CI, emulator tidak bisa diunduh di lingkungan kerja). Halaman /l/ dan tab Tema diuji di Playwright dengan Firestore tiruan (HP 390 px & laptop 1440 px): pemetaan, satu acara, tanpa rekening, kirim RSVP+ucapan, pindah /u/↔/l/, pratinjau, pesan tidak ditemukan/belum aktif. Deploy belum terkonfirmasi.",
-   "updatedAt": "2026-12-24T09:00:00Z"
+   "catatan": "Tahap 1 live di web.app (PR #12, CI #30; dicek 24 Des: /u/ → /l/ dengan ?tema=, isi & ucapan dari Firestore, gambar max-age=86400). 24 Des: galeri & urutan baru (ADR-016) diuji Playwright dengan Firestore tiruan (11 adegan dengan galeri, foto lh3 =w900, kotak rekening terkunci, regresi tahap 1 lulus); uji aturan galeri menunggu CI. Deploy galeri belum terkonfirmasi.",
+   "updatedAt": "2026-12-24T11:30:00Z"
   }
  ],
  "keputusan": [
