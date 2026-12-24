@@ -34,6 +34,8 @@ test("isi contoh platform dipetakan ke kunci mesin lukisan", () => {
   assert.equal(h.penutup2, "Atas kehadiran dan doa restunya, kami ucapkan terima kasih.\n\nWassalamu'alaikum Warahmatullahi Wabarakatuh");
   assert.equal(h.musik, "");
   assert.deepEqual(h.gambar, { utama: "", duduk: "" });
+  assert.equal(h.galeri.length, 12);
+  assert.ok(h.galeri.every(u => u === ""), "tanpa foto = adegan galeri dilewati mesin");
   assert.equal(h.kamera.length, MAKS_KAMERA);
 });
 
@@ -118,4 +120,21 @@ test("lukisan.html memakai berkas platform dan aset yang ada", () => {
   assert.ok(!/Sitlas|Erwan/.test(html.replace(/<!--[\s\S]*?-->/g, "")), "tidak ada nama pasangan motion-web di halaman tema");
   const fb = JSON.parse(readFileSync("firebase.json", "utf8"));
   assert.ok(fb.hosting.rewrites.some(r => r.source === "/l/**" && r.destination === "/lukisan.html"), "rewrite /l/** → /lukisan.html");
+});
+
+test("galeri dashboard (data.gallery) menjadi foto adegan galeri, urutan tetap, id tidak sah dibuang (ADR-016)", () => {
+  const ids = ["1AbCdEfGhIjKlMnOpQrStUvWxYz0", "2AbCdEfGhIjKlMnOpQrStUvWxYz0", "3AbCdEfGhIjKlMnOpQrStUvWxYz0"];
+  const h = petakan({ ...wedding, gallery: [{ id: ids[0], caption: "a" }, { id: "https://x.y/z.jpg" }, { id: ids[1] }, { id: ids[2] }] });
+  assert.deepEqual(h.galeri.slice(0, 4), [...ids.map(id => `https://lh3.googleusercontent.com/d/${id}`), ""]);
+  assert.equal(h.galeri.length, 12);
+  const banyak = petakan({ ...wedding, gallery: Array.from({ length: 15 }, () => ({ id: ids[0] })) });
+  assert.equal(banyak.galeri.filter(Boolean).length, 12);
+});
+
+test("mesin lukisan = salinan motion-web dengan urutan adegan berbasis slot (ADR-016)", () => {
+  const html = readFileSync("public/lukisan.html", "utf8");
+  assert.match(html, /const URUT_SLOT=\[0,1,2,3,4,5,10,6,7,9,8\];/, "galeri sesudah akad & resepsi, ucapan sebelum penutup");
+  assert.match(html, /<div class="ov mist glass galeri" data-s="10"/);
+  assert.match(html, /const bukaKado=\(\)=>\{[^\n]*kunciLayar\(true\)/, "kotak rekening mengunci halaman");
+  assert.match(html, /tools\/salin-mesin-lukisan\.py/);
 });
